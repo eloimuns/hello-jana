@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>La llista de la Jana</title>
+  <meta name="description" content="Llista de naixement i mur de desitjos · Lista de nacimiento y muro de deseos">
+  <meta name="theme-color" content="#FAF6F0">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23FBECE5' stroke='%23D97E5E' stroke-width='3'/%3E%3Cpath d='M38 20a14 14 0 1 0 10 23.5A12 12 0 0 1 38 20z' fill='%23D97E5E'/%3E%3Ccircle cx='43' cy='21' r='2.5' fill='%236E8F73'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <!-- Sticky Top Bar -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="#top" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </span>
+        <span id="nav-baby-name">Jana</span>
+        <span class="brand-subtitle" data-i18n="brandSubtitlePublic">Llista de naixement</span>
+      </a>
+
+      <div class="topbar-actions">
+        <a href="#wishes" class="nav-pill">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+          </svg>
+          <span class="nav-pill-label" data-i18n="navWishes">Mur de desitjos</span>
+          <span id="nav-wishes-count" class="nav-pill-count">0</span>
+        </a>
+
+        <div class="lang-switch" role="group" data-i18n-aria="ariaLanguage" aria-label="Idioma">
+          <button type="button" class="lang-btn" data-lang-btn="ca" aria-pressed="true">CAT</button>
+          <button type="button" class="lang-btn" data-lang-btn="es" aria-pressed="false">ES</button>
+        </div>
+
+        <a href="/admin.html" class="icon-link" data-i18n-title="navAdminTitle" data-i18n-aria="navAdminTitle" title="Accés per als papis">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Warm Nordic Hero -->
+    <section class="hero-wrap">
+      <div class="container">
+        <div class="hero-card">
+          <!-- Subtle Botanical SVG Corners -->
+          <svg class="hero-decor-left" viewBox="0 0 140 140" fill="none" aria-hidden="true">
+            <path d="M12 124C34 90 54 64 94 34" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path d="M40 86C28 70 28 54 42 46C52 58 52 74 40 86Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M64 62C78 56 92 60 98 72C84 78 70 74 64 62Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M68 54C60 40 62 24 76 18C84 30 82 44 68 54Z" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+          <svg class="hero-decor-right" viewBox="0 0 140 140" fill="none" aria-hidden="true">
+            <path d="M128 16C106 50 86 76 46 106" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path d="M100 54C112 70 112 86 98 94C88 82 88 66 100 54Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M76 78C62 84 48 80 42 68C56 62 70 66 76 78Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.5"/>
+            <circle cx="32" cy="108" r="3" fill="currentColor"/>
+            <circle cx="22" cy="96" r="2" fill="currentColor"/>
+          </svg>
+
+          <!-- Delicate Moon & Stars Motif -->
+          <div class="hero-motif" aria-hidden="true">
+            <svg width="86" height="28" viewBox="0 0 86 28" fill="none">
+              <path d="M12 14L14 10L16 14L20 16L16 18L14 22L12 18L8 16L12 14Z" fill="#6E8F73" opacity="0.75"/>
+              <path d="M46 5.5A9.5 9.5 0 1 0 53.5 20.5A8 8 0 0 1 46 5.5Z" fill="#D97E5E"/>
+              <circle cx="52" cy="9" r="1.8" fill="#C89B54"/>
+              <path d="M70 12L71.5 9L73 12L76 13.5L73 15L71.5 18L70 15L67 13.5L70 12Z" fill="#6E8F73" opacity="0.75"/>
+            </svg>
+          </div>
+
+          <h1 id="hero-title" class="hero-title">La llista de la Jana</h1>
+
+          <div id="hero-meta" class="hero-meta" hidden>
+            <span id="hero-due-pill" class="due-pill"></span>
+          </div>
+
+          <p id="hero-welcome" class="hero-welcome"></p>
+
+          <div class="hero-progress">
+            <div class="progress-header">
+              <span data-i18n="heroProgressLabel">Regals reservats</span>
+              <span id="progress-text">0 de 0</span>
+            </div>
+            <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar-wrap">
+              <div id="progress-fill" class="progress-fill"></div>
+            </div>
+          </div>
+
+          <div class="hero-wishes-cta">
+            <a href="#wishes" class="btn btn-soft btn-sm">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+              </svg>
+              <span data-i18n="heroWishesBtn">Llegir el mur de desitjos</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filters Bar -->
+    <section class="filters-section" data-i18n-aria="ariaFilters" aria-label="Filtres">
+      <div class="container">
+        <div class="filters-top">
+          <div class="search-box">
+            <span class="search-icon" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+            </span>
+            <input type="search" id="search-input" class="search-input" data-i18n-placeholder="searchPlaceholder" placeholder="Cerca un regal, botiga o paraula...">
+            <button type="button" id="search-clear" class="search-clear" hidden data-i18n-aria="searchClear" aria-label="Netejar cerca">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="status-pills" role="group" data-i18n-aria="ariaStatus" aria-label="Estat">
+            <button type="button" class="status-pill active" data-status-filter="all" data-i18n="filterAll">Tots</button>
+            <button type="button" class="status-pill" data-status-filter="available" data-i18n="filterAvailable">Disponibles</button>
+            <button type="button" class="status-pill" data-status-filter="completed" data-i18n="filterCompleted">Ja regalats</button>
+          </div>
+        </div>
+
+        <div id="category-strip" class="category-strip" role="group" data-i18n-aria="ariaCategories" aria-label="Categories"></div>
+        <div id="results-summary" class="results-summary"></div>
+      </div>
+    </section>
+
+    <!-- Gifts Grid -->
+    <section class="container" aria-live="polite">
+      <div id="loading-state" class="loading-box">
+        <div class="spinner"></div>
+        <span data-i18n="loading">Carregant la llista...</span>
+      </div>
+
+      <div id="error-state" class="empty-state" hidden>
+        <div class="empty-state-icon" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+        </div>
+        <h3 data-i18n="loadErrorTitle">No hem pogut carregar la llista</h3>
+        <p data-i18n="loadErrorDesc">Comprova la connexió i torna-ho a intentar.</p>
+        <div style="margin-top: 16px;">
+          <button type="button" id="retry-btn" class="btn btn-primary btn-sm" data-i18n="retry">Tornar a intentar</button>
+        </div>
+      </div>
+
+      <div id="gifts-grid" class="gifts-grid" hidden></div>
+      <div id="gifts-empty" class="empty-state" hidden style="margin-bottom: 48px;"></div>
+    </section>
+
+    <!-- Dedicated Public Wishes Wall -->
+    <section id="wishes" class="wishes-section">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+            </svg>
+            <span data-i18n="wishesEyebrow">Amb tot l’afecte</span>
+          </span>
+          <h2 id="wishes-title" class="section-title">El mur de desitjos de la Jana</h2>
+          <p class="section-subtitle" data-i18n="wishesSubtitle">Paraules boniques de família i amics per guardar per sempre.</p>
+        </div>
+
+        <div id="wishes-grid" class="wishes-grid"></div>
+        <div id="wishes-empty" class="empty-state" hidden></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container site-footer-inner">
+      <span id="footer-text"></span>
+      <a href="/admin.html" class="footer-admin-link" data-i18n="navAdminTitle">Accés per als papis</a>
+    </div>
+  </footer>
+
+  <!-- 2-Step Purchase Confirmation Modal -->
+  <div id="purchase-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="purchase-modal-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="purchase-modal-title" class="modal-title" data-i18n="modalPurchaseTitle">Reservar aquest regal</h2>
+        <button type="button" id="purchase-modal-close" class="modal-close" data-i18n-aria="ariaClose" aria-label="Tancar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Step Indicator -->
+        <div id="purchase-steps" class="step-indicator">
+          <span id="step-dot-1" class="step-dot active">1</span>
+          <span data-i18n="step1Label">Les teves dades</span>
+          <span class="step-line"></span>
+          <span id="step-dot-2" class="step-dot">2</span>
+          <span data-i18n="step2Label">Confirmació</span>
+        </div>
+
+        <!-- Gift Mini Preview -->
+        <div id="purchase-preview" class="purchase-preview"></div>
+
+        <!-- STEP 1: Buyer Details & Visibility Choice -->
+        <form id="purchase-step-1" novalidate>
+          <div class="form-group">
+            <label for="buyer-name" class="form-label" data-i18n="buyerNameLabel">El teu nom</label>
+            <input type="text" id="buyer-name" class="form-control" maxlength="100" required autocomplete="name" data-i18n-placeholder="buyerNamePlaceholder" placeholder="Ex: Tieta Marta, Avi Joan...">
+          </div>
+
+          <div id="quantity-group" class="form-group" hidden>
+            <label for="buyer-quantity" class="form-label" data-i18n="quantityLabel">Quantes unitats vols regalar?</label>
+            <select id="buyer-quantity" class="form-control"></select>
+          </div>
+
+          <div class="form-group">
+            <div class="form-label-row">
+              <label for="buyer-note" id="buyer-note-label" class="form-label">Dedicatòria (opcional)</label>
+              <span id="note-counter" class="form-hint" style="margin: 0;">0 / 1000</span>
+            </div>
+            <textarea id="buyer-note" class="form-control" maxlength="1000" rows="3" data-i18n-placeholder="notePlaceholder" placeholder="Escriu unes paraules boniques..."></textarea>
+          </div>
+
+          <!-- Crystal-clear Public vs Private Choice -->
+          <div class="form-group">
+            <span class="form-label" data-i18n="noteVisibilityLabel">Qui podrà llegir aquesta nota?</span>
+            <div class="visibility-grid">
+              <label id="vis-card-private" class="vis-option selected-private">
+                <input type="radio" name="noteVisibility" value="private" checked>
+                <span class="vis-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                  </svg>
+                </span>
+                <span>
+                  <span class="vis-title" data-i18n="visPrivateTitle">Nota privada</span>
+                  <span class="vis-desc" data-i18n="visPrivateDesc">Només la podran llegir els papis en privat</span>
+                </span>
+              </label>
+
+              <label id="vis-card-public" class="vis-option">
+                <input type="radio" name="noteVisibility" value="public">
+                <span class="vis-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                  </svg>
+                </span>
+                <span>
+                  <span class="vis-title" data-i18n="visPublicTitle">Nota pública</span>
+                  <span id="vis-public-desc" class="vis-desc">Apareixerà al mur de desitjos de la Jana perquè la pugui veure tothom</span>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <div id="step1-error" class="form-error" hidden role="alert"></div>
+
+          <div class="modal-footer">
+            <button type="button" id="step1-cancel" class="btn btn-secondary" data-i18n="btnCancel">Cancel·lar</button>
+            <button type="submit" id="step1-next" class="btn btn-primary" data-i18n="btnContinue">Continuar →</button>
+          </div>
+        </form>
+
+        <!-- STEP 2: Explicit Confirmation Screen -->
+        <div id="purchase-step-2" hidden>
+          <div class="confirm-card">
+            <div class="confirm-row">
+              <span class="confirm-label" data-i18n="confirmGiftLabel">Regal</span>
+              <span id="confirm-gift-name" class="confirm-value"></span>
+            </div>
+            <div class="confirm-row">
+              <span class="confirm-label" data-i18n="confirmBuyerLabel">De part de</span>
+              <span id="confirm-buyer-name" class="confirm-value"></span>
+            </div>
+            <div class="confirm-row">
+              <span class="confirm-label" data-i18n="confirmNoteLabel">Dedicatòria</span>
+              <div id="confirm-note-wrap"></div>
+            </div>
+          </div>
+
+          <div class="confirm-notice">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:1px;" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="16" x2="12" y2="12"/>
+              <line x1="12" y1="8" x2="12.01" y2="8"/>
+            </svg>
+            <span data-i18n="confirmWarning">Un cop confirmat, el regal quedarà marcat com a comprat perquè ningú el repeteixi.</span>
+          </div>
+
+          <div id="step2-error" class="form-error" hidden role="alert"></div>
+
+          <div class="modal-footer">
+            <button type="button" id="step2-back" class="btn btn-secondary" data-i18n="btnBack">← Tornar enrere</button>
+            <button type="button" id="step2-confirm" class="btn btn-sage" data-i18n="btnConfirmPurchase">✓ Sí, confirmar compra</button>
+          </div>
+        </div>
+
+        <!-- STEP 3: Warm Success State -->
+        <div id="purchase-step-3" class="success-panel" hidden>
+          <div class="success-badge" aria-hidden="true">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          </div>
+          <h3 id="success-title"></h3>
+          <p id="success-body"></p>
+          <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px;">
+            <a id="success-wishes-link" href="#wishes" class="btn btn-soft" hidden data-i18n="successViewWall">Veure el mur de desitjos</a>
+            <button type="button" id="success-done" class="btn btn-primary" data-i18n="successClose">Tornar a la llista</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="/js/i18n.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

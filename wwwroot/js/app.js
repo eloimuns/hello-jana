@@ -1,0 +1,862 @@
+/* ==========================================================================
+   Jana — Public Wishlist & Wishes Wall Logic
+   ========================================================================== */
+(function (window, document) {
+  'use strict';
+
+  const I18N = window.JanaI18N;
+  const { t, translateApiError, pickLocalized, formatPrice, formatDate, safeUrl, el, iconSpan, showToast } = I18N;
+
+  const state = {
+    settings: {
+      babyName: 'Jana',
+      dueDate: '',
+      welcomeCa: '',
+      welcomeEs: '',
+      defaultLang: 'ca'
+    },
+    stats: {
+      totalItems: 0,
+      totalUnits: 0,
+      purchasedUnits: 0,
+      availableItems: 0,
+      publicWishesCount: 0
+    },
+    gifts: [],
+    publicWishes: [],
+    filters: {
+      query: '',
+      status: 'all',
+      category: 'all'
+    },
+    modal: {
+      open: false,
+      step: 1,
+      gift: null,
+      submitting: false,
+      completedSummary: null,
+      draft: {
+        buyerName: '',
+        quantity: 1,
+        note: '',
+        isNotePublic: false
+      }
+    }
+  };
+
+  // DOM References
+  const dom = {};
+
+  function cacheDom() {
+    dom.navBabyName = document.getElementById('nav-baby-name');
+    dom.navWishesCount = document.getElementById('nav-wishes-count');
+    dom.heroTitle = document.getElementById('hero-title');
+    dom.heroMeta = document.getElementById('hero-meta');
+    dom.heroDuePill = document.getElementById('hero-due-pill');
+    dom.heroWelcome = document.getElementById('hero-welcome');
+    dom.progressText = document.getElementById('progress-text');
+    dom.progressFill = document.getElementById('progress-fill');
+    dom.progressBarWrap = document.getElementById('progress-bar-wrap');
+    dom.searchInput = document.getElementById('search-input');
+    dom.searchClear = document.getElementById('search-clear');
+    dom.categoryStrip = document.getElementById('category-strip');
+    dom.resultsSummary = document.getElementById('results-summary');
+    dom.loadingState = document.getElementById('loading-state');
+    dom.errorState = document.getElementById('error-state');
+    dom.retryBtn = document.getElementById('retry-btn');
+    dom.giftsGrid = document.getElementById('gifts-grid');
+    dom.giftsEmpty = document.getElementById('gifts-empty');
+    dom.wishesTitle = document.getElementById('wishes-title');
+    dom.wishesGrid = document.getElementById('wishes-grid');
+    dom.wishesEmpty = document.getElementById('wishes-empty');
+    dom.footerText = document.getElementById('footer-text');
+
+    // Purchase Modal
+    dom.modal = document.getElementById('purchase-modal');
+    dom.modalClose = document.getElementById('purchase-modal-close');
+    dom.stepsBar = document.getElementById('purchase-steps');
+    dom.stepDot1 = document.getElementById('step-dot-1');
+    dom.stepDot2 = document.getElementById('step-dot-2');
+    dom.purchasePreview = document.getElementById('purchase-preview');
+    dom.step1Form = document.getElementById('purchase-step-1');
+    dom.buyerName = document.getElementById('buyer-name');
+    dom.quantityGroup = document.getElementById('quantity-group');
+    dom.buyerQuantity = document.getElementById('buyer-quantity');
+    dom.buyerNoteLabel = document.getElementById('buyer-note-label');
+    dom.buyerNote = document.getElementById('buyer-note');
+    dom.noteCounter = document.getElementById('note-counter');
+    dom.visCardPrivate = document.getElementById('vis-card-private');
+    dom.visCardPublic = document.getElementById('vis-card-public');
+    dom.visPublicDesc = document.getElementById('vis-public-desc');
+    dom.step1Error = document.getElementById('step1-error');
+    dom.step1Cancel = document.getElementById('step1-cancel');
+    dom.step2Box = document.getElementById('purchase-step-2');
+    dom.confirmGiftName = document.getElementById('confirm-gift-name');
+    dom.confirmBuyerName = document.getElementById('confirm-buyer-name');
+    dom.confirmNoteWrap = document.getElementById('confirm-note-wrap');
+    dom.step2Error = document.getElementById('step2-error');
+    dom.step2Back = document.getElementById('step2-back');
+    dom.step2Confirm = document.getElementById('step2-confirm');
+    dom.step3Box = document.getElementById('purchase-step-3');
+    dom.successTitle = document.getElementById('success-title');
+    dom.successBody = document.getElementById('success-body');
+    dom.successWishesLink = document.getElementById('success-wishes-link');
+    dom.successDone = document.getElementById('success-done');
+  }
+
+  function babyName() {
+    const raw = state.settings && state.settings.babyName ? String(state.settings.babyName).trim() : '';
+    return raw || 'Jana';
+  }
+
+  async function loadPublicState(showLoader = false) {
+    if (showLoader) {
+      dom.loadingState.hidden = false;
+      dom.errorState.hidden = true;
+      dom.giftsGrid.hidden = true;
+      dom.giftsEmpty.hidden = true;
+    }
+
+    try {
+      const resp = await fetch('/api/public/state', {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store'
+      });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const data = await resp.json();
+
+      state.settings = data.settings || state.settings;
+      state.stats = data.stats || state.stats;
+      state.gifts = Array.isArray(data.gifts) ? data.gifts : [];
+      state.publicWishes = Array.isArray(data.publicWishes) ? data.publicWishes : [];
+
+      I18N.applyServerDefaultLang(state.settings.defaultLang);
+
+      dom.loadingState.hidden = true;
+      dom.errorState.hidden = true;
+      renderAll();
+    } catch (err) {
+      console.error('Failed to load registry state:', err);
+      dom.loadingState.hidden = true;
+      dom.giftsGrid.hidden = true;
+      dom.giftsEmpty.hidden = true;
+      dom.errorState.hidden = false;
+    }
+  }
+
+  function renderAll() {
+    renderHeaderAndHero();
+    renderCategoryChips();
+    renderGifts();
+    renderWishesWall();
+    if (state.modal.open) {
+      refreshModalTexts();
+    }
+  }
+
+  function renderHeaderAndHero() {
+    const name = babyName();
+    document.title = t('pageTitlePublic', { name });
+    dom.navBabyName.textContent = name;
+    dom.heroTitle.textContent = t('heroTitle', { name });
+    dom.wishesTitle.textContent = t('wishesTitle', { name });
+    dom.footerText.textContent = t('footerMadeWith', { name });
+    dom.buyerNoteLabel.textContent = t('noteLabel', { name });
+    dom.visPublicDesc.textContent = t('visPublicDesc', { name });
+
+    const wishesCount = state.publicWishes.length;
+    dom.navWishesCount.textContent = String(wishesCount);
+
+    const due = (state.settings.dueDate || '').trim();
+    if (due) {
+      dom.heroDuePill.textContent = t('heroDueDate', { date: due });
+      dom.heroMeta.hidden = false;
+    } else {
+      dom.heroMeta.hidden = true;
+    }
+
+    const welcome = pickLocalized(state.settings.welcomeCa, state.settings.welcomeEs);
+    dom.heroWelcome.textContent = welcome;
+    dom.heroWelcome.hidden = !welcome;
+
+    const totalUnits = Number(state.stats.totalUnits) || 0;
+    const purchasedUnits = Number(state.stats.purchasedUnits) || 0;
+    if (totalUnits > 0) {
+      const pct = Math.min(100, Math.round((purchasedUnits / totalUnits) * 100));
+      dom.progressText.textContent = t('heroProgressCount', { purchased: purchasedUnits, total: totalUnits });
+      dom.progressFill.style.width = pct + '%';
+      dom.progressBarWrap.setAttribute('aria-valuenow', String(pct));
+    } else {
+      dom.progressText.textContent = t('heroProgressEmpty');
+      dom.progressFill.style.width = '0%';
+      dom.progressBarWrap.setAttribute('aria-valuenow', '0');
+    }
+  }
+
+  function renderCategoryChips() {
+    dom.categoryStrip.textContent = '';
+    const keys = ['all', ...I18N.CATEGORIES];
+
+    for (const cat of keys) {
+      const isActive = state.filters.category === cat;
+      const btn = el(
+        'button',
+        {
+          type: 'button',
+          className: 'cat-chip' + (isActive ? ' active' : ''),
+          'aria-pressed': isActive ? 'true' : 'false',
+          onClick: () => {
+            state.filters.category = cat;
+            renderCategoryChips();
+            renderGifts();
+          }
+        },
+        [iconSpan('cat_' + cat), el('span', { text: t('cat_' + cat) })]
+      );
+      dom.categoryStrip.appendChild(btn);
+    }
+  }
+
+  function getFilteredGifts() {
+    const q = state.filters.query.trim().toLowerCase();
+    return state.gifts.filter((g) => {
+      if (state.filters.status === 'available' && g.isCompleted) return false;
+      if (state.filters.status === 'completed' && !g.isCompleted) return false;
+      if (state.filters.category !== 'all' && (g.category || 'otros') !== state.filters.category) return false;
+
+      if (q) {
+        const hay = [
+          g.titleCa,
+          g.titleEs,
+          g.descriptionCa,
+          g.descriptionEs,
+          g.storeName,
+          g.storeAddress,
+          t('cat_' + (g.category || 'otros'))
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function createGiftPlaceholder(category) {
+    return el('div', { className: 'gift-placeholder' }, [
+      iconSpan('giftLarge'),
+      el('span', {
+        style: 'font-size:0.78rem;font-weight:700;color:var(--ink-muted);',
+        text: t('cat_' + (category || 'otros'))
+      })
+    ]);
+  }
+
+  function buildGiftCard(gift) {
+    const title = pickLocalized(gift.titleCa, gift.titleEs) || '—';
+    const desc = pickLocalized(gift.descriptionCa, gift.descriptionEs);
+    const category = I18N.CATEGORIES.includes(gift.category) ? gift.category : 'otros';
+    const priceText = formatPrice(gift.price, gift.currency);
+    const imgSrc = safeUrl(gift.imageUrl, true);
+    const storeUrl = safeUrl(gift.storeUrl, false);
+    const isOnline = (gift.storeType || 'online') === 'online';
+    const qty = Number(gift.quantity) || 1;
+    const remaining = Number(gift.remainingCount) || 0;
+    const isCompleted = Boolean(gift.isCompleted) || remaining <= 0;
+
+    // Media Container
+    const media = el('div', { className: 'gift-media' });
+    if (imgSrc) {
+      const img = el('img', {
+        src: imgSrc,
+        alt: title,
+        loading: 'lazy'
+      });
+      img.addEventListener('error', () => {
+        img.remove();
+        media.prepend(createGiftPlaceholder(category));
+      });
+      media.appendChild(img);
+    } else {
+      media.appendChild(createGiftPlaceholder(category));
+    }
+
+    // Top overlay badges
+    const leftBadges = el('div', { className: 'badge-group' });
+    if (gift.priority === 'essential') {
+      leftBadges.appendChild(
+        el('span', { className: 'badge badge-essential' }, [
+          iconSpan('star'),
+          el('span', { text: t('badgeEssential') })
+        ])
+      );
+    }
+    const rightBadges = el('div', { className: 'badge-group' });
+    rightBadges.appendChild(
+      el('span', { className: 'badge badge-store' }, [
+        iconSpan(isOnline ? 'globe' : 'pin'),
+        el('span', { text: t(isOnline ? 'storeOnline' : 'storePhysical') })
+      ])
+    );
+
+    media.appendChild(el('div', { className: 'gift-media-badges' }, [leftBadges, rightBadges]));
+
+    // Body
+    const topRow = el('div', { className: 'gift-top-row' }, [
+      el('span', { className: 'gift-category-tag' }, [
+        iconSpan('cat_' + category),
+        el('span', { text: t('cat_' + category) })
+      ]),
+      priceText ? el('span', { className: 'gift-price', text: priceText }) : null
+    ]);
+
+    const bodyChildren = [
+      topRow,
+      el('h3', { className: 'gift-title', text: title }),
+      desc ? el('p', { className: 'gift-desc', text: desc }) : null
+    ];
+
+    // Store info box (Online or Physical)
+    const storeName = (gift.storeName || '').trim();
+    const storeAddr = (gift.storeAddress || '').trim();
+    if (isOnline && (storeName || storeUrl)) {
+      const row = el('div', { className: 'store-row' }, [
+        storeName
+          ? el('span', { className: 'store-name' }, [iconSpan('globe'), el('span', { text: storeName })])
+          : el('span', { className: 'store-name' }, [iconSpan('globe'), el('span', { text: t('storeOnline') })]),
+        storeUrl
+          ? el(
+              'a',
+              {
+                href: storeUrl,
+                target: '_blank',
+                rel: 'noopener noreferrer',
+                className: 'store-link'
+              },
+              [el('span', { text: t('viewInStore') }), iconSpan('external')]
+            )
+          : null
+      ]);
+      bodyChildren.push(el('div', { className: 'gift-store-box' }, [row]));
+    } else if (!isOnline && (storeName || storeAddr)) {
+      const physChildren = [];
+      if (storeName) {
+        physChildren.push(
+          el('div', { className: 'store-name' }, [iconSpan('pin'), el('span', { text: storeName })])
+        );
+      }
+      if (storeAddr) {
+        physChildren.push(el('div', { className: 'store-address', text: storeAddr }));
+        const mapsQuery = encodeURIComponent(storeName ? storeName + ', ' + storeAddr : storeAddr);
+        physChildren.push(
+          el(
+            'a',
+            {
+              href: 'https://www.google.com/maps/search/?api=1&query=' + mapsQuery,
+              target: '_blank',
+              rel: 'noopener noreferrer',
+              className: 'store-maps-link'
+            },
+            [iconSpan('pin'), el('span', { text: t('openInMaps') }), iconSpan('external')]
+          )
+        );
+      }
+      bodyChildren.push(el('div', { className: 'gift-store-box' }, physChildren));
+    }
+
+    // Footer status pill + action button
+    let statusBadge;
+    if (isCompleted) {
+      statusBadge = el('span', { className: 'badge badge-completed', text: t('statusCompleted') });
+    } else if (qty > 1) {
+      statusBadge = el('span', {
+        className: remaining < qty ? 'badge badge-partial' : 'badge badge-available',
+        text: t('statusRemaining', { remaining, total: qty })
+      });
+    } else {
+      statusBadge = el('span', { className: 'badge badge-available', text: t('statusAvailable') });
+    }
+
+    const actionEl = isCompleted
+      ? el('div', { className: 'btn-completed-badge' }, [
+          iconSpan('check'),
+          el('span', { text: t('completedBtn') })
+        ])
+      : el(
+          'button',
+          {
+            type: 'button',
+            className: 'btn btn-primary btn-block',
+            onClick: () => openPurchaseModal(gift)
+          },
+          [iconSpan('gift'), el('span', { text: t('buyBtn') })]
+        );
+
+    bodyChildren.push(
+      el('div', { className: 'gift-footer' }, [
+        el('div', { className: 'gift-status-line' }, [statusBadge]),
+        actionEl
+      ])
+    );
+
+    const card = el('article', { className: 'gift-card' + (isCompleted ? ' is-completed' : '') }, [
+      media,
+      el('div', { className: 'gift-body' }, bodyChildren)
+    ]);
+    return card;
+  }
+
+  function renderGifts() {
+    const filtered = getFilteredGifts();
+    dom.giftsGrid.textContent = '';
+
+    if (state.gifts.length === 0) {
+      dom.resultsSummary.textContent = '';
+      dom.giftsGrid.hidden = true;
+      dom.giftsEmpty.hidden = false;
+      dom.giftsEmpty.textContent = '';
+      dom.giftsEmpty.appendChild(
+        el('div', { className: 'empty-state-icon' }, [iconSpan('gift')])
+      );
+      dom.giftsEmpty.appendChild(el('h3', { text: t('emptyRegistryTitle') }));
+      dom.giftsEmpty.appendChild(el('p', { text: t('emptyRegistryDesc', { name: babyName() }) }));
+      return;
+    }
+
+    dom.resultsSummary.textContent =
+      filtered.length === 1 && state.gifts.length === 1
+        ? t('resultsCountOne')
+        : t('resultsCount', { shown: filtered.length, total: state.gifts.length });
+
+    if (filtered.length === 0) {
+      dom.giftsGrid.hidden = true;
+      dom.giftsEmpty.hidden = false;
+      dom.giftsEmpty.textContent = '';
+      dom.giftsEmpty.appendChild(el('div', { className: 'empty-state-icon' }, [iconSpan('sparkle')]));
+      dom.giftsEmpty.appendChild(el('h3', { text: t('noGiftsTitle') }));
+      dom.giftsEmpty.appendChild(el('p', { text: t('noGiftsDesc') }));
+      dom.giftsEmpty.appendChild(
+        el('div', { style: 'margin-top:16px;' }, [
+          el('button', {
+            type: 'button',
+            className: 'btn btn-secondary btn-sm',
+            text: t('resetFilters'),
+            onClick: resetFilters
+          })
+        ])
+      );
+      return;
+    }
+
+    dom.giftsEmpty.hidden = true;
+    dom.giftsGrid.hidden = false;
+    const frag = document.createDocumentFragment();
+    for (const gift of filtered) {
+      frag.appendChild(buildGiftCard(gift));
+    }
+    dom.giftsGrid.appendChild(frag);
+  }
+
+  function resetFilters() {
+    state.filters.query = '';
+    state.filters.status = 'all';
+    state.filters.category = 'all';
+    dom.searchInput.value = '';
+    dom.searchClear.hidden = true;
+    document.querySelectorAll('[data-status-filter]').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-status-filter') === 'all');
+    });
+    renderCategoryChips();
+    renderGifts();
+  }
+
+  function renderWishesWall() {
+    dom.wishesGrid.textContent = '';
+    const wishes = state.publicWishes || [];
+
+    if (wishes.length === 0) {
+      dom.wishesGrid.hidden = true;
+      dom.wishesEmpty.hidden = false;
+      dom.wishesEmpty.textContent = '';
+      dom.wishesEmpty.appendChild(el('div', { className: 'empty-state-icon' }, [iconSpan('heart')]));
+      dom.wishesEmpty.appendChild(el('h3', { text: t('wishesEmptyTitle') }));
+      dom.wishesEmpty.appendChild(el('p', { text: t('wishesEmptyDesc', { name: babyName() }) }));
+      return;
+    }
+
+    dom.wishesEmpty.hidden = true;
+    dom.wishesGrid.hidden = false;
+    const frag = document.createDocumentFragment();
+
+    for (const w of wishes) {
+      const giftTitle = pickLocalized(w.giftTitleCa, w.giftTitleEs);
+      const dateStr = formatDate(w.createdAt);
+
+      const card = el('article', { className: 'wish-card' }, [
+        el('div', { className: 'wish-quote-mark', 'aria-hidden': 'true', text: '“' }),
+        el('p', { className: 'wish-text', text: w.note || '' }),
+        el('div', { className: 'wish-footer' }, [
+          el('div', { className: 'wish-author-row' }, [
+            el('span', { className: 'wish-author', text: w.buyerName || '' }),
+            dateStr ? el('span', { className: 'wish-date', text: dateStr }) : null
+          ]),
+          giftTitle
+            ? el('span', { className: 'wish-gift-pill' }, [iconSpan('gift'), el('span', { text: giftTitle })])
+            : null
+        ])
+      ]);
+      frag.appendChild(card);
+    }
+
+    dom.wishesGrid.appendChild(frag);
+  }
+
+  /* ========================================================================
+     2-Step Purchase Confirmation Modal
+     ======================================================================== */
+  function openPurchaseModal(gift) {
+    state.modal.open = true;
+    state.modal.step = 1;
+    state.modal.gift = gift;
+    state.modal.submitting = false;
+    state.modal.completedSummary = null;
+    state.modal.draft = {
+      buyerName: '',
+      quantity: 1,
+      note: '',
+      isNotePublic: false
+    };
+
+    dom.buyerName.value = '';
+    dom.buyerNote.value = '';
+    dom.noteCounter.textContent = '0 / 1000';
+    dom.step1Error.hidden = true;
+    dom.step2Error.hidden = true;
+
+    // Default privacy-first: Privada
+    setNoteVisibilityUI(false);
+
+    // Quantity selector if remaining > 1
+    const rem = Math.max(1, Number(gift.remainingCount) || 1);
+    dom.buyerQuantity.textContent = '';
+    for (let i = 1; i <= rem; i++) {
+      dom.buyerQuantity.appendChild(
+        el('option', {
+          value: String(i),
+          text: t(i === 1 ? 'quantityOption' : 'quantityOptionPlural', { n: i })
+        })
+      );
+    }
+    dom.buyerQuantity.value = '1';
+    dom.quantityGroup.hidden = rem <= 1;
+
+    renderPurchasePreview(gift);
+    showModalStep(1);
+    dom.modal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    window.setTimeout(() => dom.buyerName.focus(), 60);
+  }
+
+  function closePurchaseModal() {
+    if (state.modal.submitting) return;
+    state.modal.open = false;
+    state.modal.gift = null;
+    state.modal.completedSummary = null;
+    dom.modal.hidden = true;
+    document.body.style.overflow = '';
+  }
+
+  function renderPurchasePreview(gift) {
+    dom.purchasePreview.textContent = '';
+    const title = pickLocalized(gift.titleCa, gift.titleEs) || '—';
+    const price = formatPrice(gift.price, gift.currency);
+    const store = (gift.storeName || '').trim();
+    const metaParts = [store, price].filter(Boolean);
+    const imgSrc = safeUrl(gift.imageUrl, true);
+
+    const thumb = el('div', { className: 'purchase-thumb' });
+    if (imgSrc) {
+      const img = el('img', { src: imgSrc, alt: title });
+      img.addEventListener('error', () => {
+        img.remove();
+        thumb.appendChild(iconSpan('gift'));
+      });
+      thumb.appendChild(img);
+    } else {
+      thumb.appendChild(iconSpan('gift'));
+    }
+
+    dom.purchasePreview.appendChild(thumb);
+    dom.purchasePreview.appendChild(
+      el('div', { className: 'purchase-preview-info' }, [
+        el('h4', { text: title }),
+        metaParts.length ? el('div', { className: 'purchase-preview-meta', text: metaParts.join(' · ') }) : null
+      ])
+    );
+  }
+
+  function setNoteVisibilityUI(isPublic) {
+    state.modal.draft.isNotePublic = isPublic;
+    const privInput = dom.visCardPrivate.querySelector('input');
+    const pubInput = dom.visCardPublic.querySelector('input');
+    privInput.checked = !isPublic;
+    pubInput.checked = isPublic;
+    dom.visCardPrivate.classList.toggle('selected-private', !isPublic);
+    dom.visCardPublic.classList.toggle('selected-public', isPublic);
+  }
+
+  function showModalStep(step) {
+    state.modal.step = step;
+    dom.step1Form.hidden = step !== 1;
+    dom.step2Box.hidden = step !== 2;
+    dom.step3Box.hidden = step !== 3;
+    dom.stepsBar.hidden = step === 3;
+    dom.purchasePreview.hidden = step === 3;
+
+    dom.stepDot1.className = 'step-dot ' + (step === 1 ? 'active' : 'done');
+    dom.stepDot2.className = 'step-dot ' + (step === 2 ? 'active' : '');
+  }
+
+  function populateStep2Summary() {
+    const gift = state.modal.gift;
+    const d = state.modal.draft;
+    const giftTitle = pickLocalized(gift.titleCa, gift.titleEs) || '—';
+    const qtySuffix = d.quantity > 1 ? ' ' + t('confirmQtySuffix', { qty: d.quantity }) : '';
+
+    dom.confirmGiftName.textContent = giftTitle + qtySuffix;
+    dom.confirmBuyerName.textContent = d.buyerName;
+
+    dom.confirmNoteWrap.textContent = '';
+    if (d.note) {
+      dom.confirmNoteWrap.appendChild(
+        el('span', {
+          className: 'badge ' + (d.isNotePublic ? 'badge-public' : 'badge-private'),
+          text: t(d.isNotePublic ? 'confirmVisPublicBadge' : 'confirmVisPrivateBadge')
+        })
+      );
+      dom.confirmNoteWrap.appendChild(el('div', { className: 'confirm-note-quote', text: d.note }));
+    } else {
+      dom.confirmNoteWrap.appendChild(
+        el('span', {
+          className: 'confirm-value',
+          style: 'color:var(--ink-muted);font-weight:600;',
+          text: t('confirmNoNote')
+        })
+      );
+    }
+  }
+
+  function renderStep3Success() {
+    const summary = state.modal.completedSummary;
+    if (!summary) return;
+    const giftTitle = pickLocalized(summary.giftTitleCa, summary.giftTitleEs) || '—';
+    dom.successTitle.textContent = t('successTitle', { buyer: summary.buyerName });
+    dom.successBody.textContent = t(summary.showedOnWall ? 'successBodyPublic' : 'successBody', { gift: giftTitle });
+    dom.successWishesLink.hidden = !summary.showedOnWall;
+  }
+
+  function refreshModalTexts() {
+    if (state.modal.step === 3 && state.modal.completedSummary) {
+      renderStep3Success();
+      return;
+    }
+    if (!state.modal.gift) return;
+    renderPurchasePreview(state.modal.gift);
+    const rem = Math.max(1, Number(state.modal.gift.remainingCount) || 1);
+    const currentQty = dom.buyerQuantity.value || '1';
+    dom.buyerQuantity.textContent = '';
+    for (let i = 1; i <= rem; i++) {
+      dom.buyerQuantity.appendChild(
+        el('option', {
+          value: String(i),
+          text: t(i === 1 ? 'quantityOption' : 'quantityOptionPlural', { n: i })
+        })
+      );
+    }
+    dom.buyerQuantity.value = currentQty;
+    if (state.modal.step === 2) {
+      populateStep2Summary();
+    }
+  }
+
+  function handleStep1Submit(evt) {
+    evt.preventDefault();
+    dom.step1Error.hidden = true;
+
+    const name = dom.buyerName.value.trim();
+    if (!name) {
+      dom.step1Error.textContent = t('errBuyerRequired');
+      dom.step1Error.hidden = false;
+      dom.buyerName.focus();
+      return;
+    }
+
+    const qty = dom.quantityGroup.hidden ? 1 : Math.max(1, parseInt(dom.buyerQuantity.value, 10) || 1);
+    const note = dom.buyerNote.value.trim().slice(0, 1000);
+    const pubChecked = dom.visCardPublic.querySelector('input').checked;
+
+    state.modal.draft = {
+      buyerName: name,
+      quantity: qty,
+      note,
+      isNotePublic: Boolean(pubChecked)
+    };
+
+    dom.step2Error.hidden = true;
+    populateStep2Summary();
+    showModalStep(2);
+  }
+
+  async function handleStep2Confirm() {
+    if (state.modal.submitting || !state.modal.gift) return;
+
+    state.modal.submitting = true;
+    dom.step2Error.hidden = true;
+    dom.step2Confirm.disabled = true;
+    dom.step2Back.disabled = true;
+    dom.step2Confirm.textContent = t('btnSubmitting');
+
+    const gift = state.modal.gift;
+    const draft = state.modal.draft;
+
+    try {
+      const resp = await fetch('/api/public/gifts/' + encodeURIComponent(gift.id) + '/purchase', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json'
+        },
+        body: JSON.stringify({
+          buyerName: draft.buyerName,
+          quantity: draft.quantity,
+          note: draft.note,
+          isNotePublic: draft.note ? draft.isNotePublic : false,
+          confirmed: true
+        })
+      });
+
+      if (resp.status === 409) {
+        state.modal.submitting = false;
+        dom.step2Error.textContent = t('errConflict');
+        dom.step2Error.hidden = false;
+        await loadPublicState(false);
+        return;
+      }
+
+      if (!resp.ok) {
+        let serverCode = '';
+        try {
+          const errBody = await resp.json();
+          serverCode = (errBody && (errBody.error || errBody.message)) || '';
+        } catch (_) {}
+        dom.step2Error.textContent = translateApiError(serverCode, null, 'errGenericPurchase');
+        dom.step2Error.hidden = false;
+        return;
+      }
+
+      // Success! Unlock modal BEFORE Step 3 so buttons/close respond immediately
+      const showedOnWall = Boolean(draft.note && draft.isNotePublic);
+      state.modal.completedSummary = {
+        buyerName: draft.buyerName,
+        giftTitleCa: gift.titleCa || '',
+        giftTitleEs: gift.titleEs || '',
+        showedOnWall
+      };
+      state.modal.submitting = false;
+      dom.step2Confirm.disabled = false;
+      dom.step2Back.disabled = false;
+      dom.step2Confirm.textContent = t('btnConfirmPurchase');
+
+      renderStep3Success();
+      showModalStep(3);
+      await loadPublicState(false);
+    } catch (err) {
+      console.error('Purchase error:', err);
+      dom.step2Error.textContent = t('errGenericPurchase');
+      dom.step2Error.hidden = false;
+    } finally {
+      state.modal.submitting = false;
+      dom.step2Confirm.disabled = false;
+      dom.step2Back.disabled = false;
+      dom.step2Confirm.textContent = t('btnConfirmPurchase');
+    }
+  }
+
+  function bindEvents() {
+    dom.retryBtn.addEventListener('click', () => loadPublicState(true));
+
+    // Search
+    dom.searchInput.addEventListener('input', () => {
+      state.filters.query = dom.searchInput.value;
+      dom.searchClear.hidden = !state.filters.query;
+      renderGifts();
+    });
+
+    dom.searchClear.addEventListener('click', () => {
+      state.filters.query = '';
+      dom.searchInput.value = '';
+      dom.searchClear.hidden = true;
+      dom.searchInput.focus();
+      renderGifts();
+    });
+
+    // Status pills
+    document.querySelectorAll('[data-status-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.filters.status = btn.getAttribute('data-status-filter');
+        document.querySelectorAll('[data-status-filter]').forEach((b) => {
+          b.classList.toggle('active', b === btn);
+        });
+        renderGifts();
+      });
+    });
+
+    // Purchase modal events
+    dom.modalClose.addEventListener('click', closePurchaseModal);
+    dom.step1Cancel.addEventListener('click', closePurchaseModal);
+    dom.successDone.addEventListener('click', closePurchaseModal);
+    dom.successWishesLink.addEventListener('click', () => {
+      closePurchaseModal();
+    });
+
+    dom.modal.addEventListener('click', (evt) => {
+      if (evt.target === dom.modal) closePurchaseModal();
+    });
+
+    document.addEventListener('keydown', (evt) => {
+      if (evt.key === 'Escape' && state.modal.open) {
+        closePurchaseModal();
+      }
+    });
+
+    dom.buyerNote.addEventListener('input', () => {
+      const len = dom.buyerNote.value.length;
+      dom.noteCounter.textContent = len + ' / 1000';
+    });
+
+    dom.visCardPrivate.addEventListener('click', () => setNoteVisibilityUI(false));
+    dom.visCardPublic.addEventListener('click', () => setNoteVisibilityUI(true));
+    dom.visCardPrivate.querySelector('input').addEventListener('change', () => setNoteVisibilityUI(false));
+    dom.visCardPublic.querySelector('input').addEventListener('change', () => setNoteVisibilityUI(true));
+
+    dom.step1Form.addEventListener('submit', handleStep1Submit);
+    dom.step2Back.addEventListener('click', () => {
+      dom.step2Error.hidden = true;
+      showModalStep(1);
+    });
+    dom.step2Confirm.addEventListener('click', handleStep2Confirm);
+
+    // Re-render dynamically on language change
+    I18N.onChange(() => {
+      renderAll();
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    cacheDom();
+    I18N.bindLangSwitcher();
+    bindEvents();
+    loadPublicState(true);
+  });
+})(window, document);

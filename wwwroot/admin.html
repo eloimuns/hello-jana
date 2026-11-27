@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestió · La llista de la Jana</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#FAF6F0">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23FBECE5' stroke='%23D97E5E' stroke-width='3'/%3E%3Cpath d='M38 20a14 14 0 1 0 10 23.5A12 12 0 0 1 38 20z' fill='%23D97E5E'/%3E%3Ccircle cx='43' cy='21' r='2.5' fill='%236E8F73'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <!-- Sticky Top Bar -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </span>
+        <span id="admin-nav-baby">Jana</span>
+        <span class="brand-subtitle" data-i18n="brandSubtitleAdmin">Panell dels papis</span>
+      </a>
+
+      <div class="topbar-actions">
+        <a href="/" class="nav-pill">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+            <polyline points="15 3 21 3 21 9"/>
+            <line x1="10" y1="14" x2="21" y2="3"/>
+          </svg>
+          <span class="nav-pill-label" data-i18n="navPublicList">Veure la llista</span>
+        </a>
+
+        <div class="lang-switch" role="group" data-i18n-aria="ariaLanguage" aria-label="Idioma">
+          <button type="button" class="lang-btn" data-lang-btn="ca" aria-pressed="true">CAT</button>
+          <button type="button" class="lang-btn" data-lang-btn="es" aria-pressed="false">ES</button>
+        </div>
+
+        <button type="button" id="topbar-logout-btn" class="btn btn-ghost btn-sm" hidden data-i18n="navLogout">Tancar sessió</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Initial Session Check Loader -->
+  <div id="auth-loading" class="loading-box" style="min-height: 60vh;">
+    <div class="spinner"></div>
+    <span data-i18n="loading">Carregant la llista...</span>
+  </div>
+
+  <!-- Login Gate -->
+  <main id="login-view" class="admin-login-wrap" hidden>
+    <div class="admin-login-card">
+      <div class="empty-state-icon" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+      </div>
+      <h1 data-i18n="adminLoginTitle">Espai dels papis</h1>
+      <p data-i18n="adminLoginSubtitle">Introdueix la contrasenya per gestionar els regals, les dedicatòries i la configuració.</p>
+
+      <form id="login-form" novalidate style="text-align: left;">
+        <div class="form-group">
+          <label for="login-password" class="form-label" data-i18n="adminPasswordLabel">Contrasenya</label>
+          <div class="password-wrap">
+            <input type="password" id="login-password" class="form-control" style="padding-right: 42px;" required autocomplete="current-password" data-i18n-placeholder="adminPasswordPlaceholder" placeholder="Contrasenya d’accés">
+            <button type="button" id="toggle-password-btn" class="password-toggle" data-i18n-aria="adminShowPassword" aria-label="Mostrar o amagar contrasenya">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="login-error" class="form-error" hidden role="alert"></div>
+
+        <button type="submit" id="login-submit" class="btn btn-primary btn-block" style="margin-top: 14px;" data-i18n="adminLoginBtn">Entrar</button>
+      </form>
+
+      <div style="margin-top: 18px;">
+        <a href="/" style="font-size: 0.88rem; font-weight: 700;" data-i18n="adminBackPublic">← Tornar a la llista pública</a>
+      </div>
+    </div>
+  </main>
+
+  <!-- Authenticated Admin Dashboard -->
+  <main id="dashboard-view" class="admin-main" hidden>
+    <div class="container">
+      <!-- Stats Strip -->
+      <section class="admin-stats" data-i18n-aria="ariaSummary" aria-label="Resum">
+        <div class="stat-card">
+          <div id="stat-total-gifts" class="stat-value">0</div>
+          <div class="stat-label" data-i18n="statTotalGifts">Regals a la llista</div>
+        </div>
+        <div class="stat-card">
+          <div id="stat-purchased-units" class="stat-value" style="color: var(--sage-hover);">0</div>
+          <div class="stat-label" data-i18n="statPurchasedUnits">Unitats regalades</div>
+        </div>
+        <div class="stat-card">
+          <div id="stat-available" class="stat-value" style="color: var(--terracotta-hover);">0</div>
+          <div class="stat-label" data-i18n="statAvailable">Encara disponibles</div>
+        </div>
+        <div class="stat-card">
+          <div id="stat-dedications" class="stat-value">0</div>
+          <div class="stat-label" data-i18n="statDedications">Dedicatòries rebudes</div>
+        </div>
+      </section>
+
+      <!-- Tabs Navigation -->
+      <nav class="admin-tabs" role="tablist">
+        <button type="button" class="admin-tab active" role="tab" aria-selected="true" data-admin-tab="gifts">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/>
+          </svg>
+          <span data-i18n="tabGifts">Regals</span>
+        </button>
+
+        <button type="button" class="admin-tab" role="tab" aria-selected="false" data-admin-tab="purchases">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+          </svg>
+          <span data-i18n="tabPurchases">Comprats i dedicatòries</span>
+          <span id="tab-purchases-count" class="nav-pill-count">0</span>
+        </button>
+
+        <button type="button" class="admin-tab" role="tab" aria-selected="false" data-admin-tab="settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          <span data-i18n="tabSettings">Configuració</span>
+        </button>
+      </nav>
+
+      <!-- TAB 1: GIFTS -->
+      <section id="tab-gifts">
+        <div class="admin-toolbar">
+          <div class="search-box" style="max-width: 340px;">
+            <span class="search-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+            </span>
+            <input type="search" id="admin-gift-search" class="search-input" data-i18n-placeholder="adminSearchPlaceholder" placeholder="Filtrar regals...">
+          </div>
+
+          <button type="button" id="btn-add-gift" class="btn btn-primary" data-i18n="btnAddGift">+ Afegir regal</button>
+        </div>
+
+        <div id="admin-gift-list" class="admin-gift-list"></div>
+        <div id="admin-gifts-empty" class="empty-state" hidden></div>
+      </section>
+
+      <!-- TAB 2: PURCHASES & DEDICATIONS -->
+      <section id="tab-purchases" hidden>
+        <!-- Print-Only Keepsake Header -->
+        <div class="print-only-header">
+          <h1 id="print-keepsake-title">Dedicatòries i regals per a la Jana</h1>
+          <p id="print-keepsake-subtitle"></p>
+        </div>
+
+        <div class="admin-toolbar">
+          <div class="status-pills" role="group">
+            <button type="button" class="status-pill active" data-purchase-filter="all" data-i18n="purchasesFilterAll">Totes</button>
+            <button type="button" class="status-pill" data-purchase-filter="public" data-i18n="purchasesFilterPublic">Públiques</button>
+            <button type="button" class="status-pill" data-purchase-filter="private" data-i18n="purchasesFilterPrivate">Privades</button>
+          </div>
+
+          <button type="button" id="btn-print-keepsake" class="btn btn-secondary btn-sm">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 6 2 18 2 18 9"/>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+              <rect x="6" y="14" width="12" height="8"/>
+            </svg>
+            <span data-i18n="btnPrintKeepsake">Imprimir record</span>
+          </button>
+        </div>
+
+        <div id="admin-purchases-list" class="purchases-list"></div>
+        <div id="admin-purchases-empty" class="empty-state" hidden></div>
+      </section>
+
+      <!-- TAB 3: SETTINGS -->
+      <section id="tab-settings" hidden>
+        <div class="settings-grid">
+          <div class="panel-card">
+            <h2 data-i18n="settingsHeading">Dades de la llista</h2>
+            <form id="settings-form" novalidate>
+              <div class="form-row form-row-2">
+                <div class="form-group">
+                  <label for="set-baby-name" class="form-label" data-i18n="fieldBabyName">Nom del nadó</label>
+                  <input type="text" id="set-baby-name" class="form-control" maxlength="60" required>
+                </div>
+
+                <div class="form-group">
+                  <label for="set-due-date" class="form-label" data-i18n="fieldDueDate">Data prevista (opcional)</label>
+                  <input type="text" id="set-due-date" class="form-control" maxlength="40" data-i18n-placeholder="fieldDueDatePh">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="set-welcome-ca" class="form-label" data-i18n="fieldWelcomeCa">Missatge de benvinguda (Català)</label>
+                <textarea id="set-welcome-ca" class="form-control" rows="3" maxlength="800"></textarea>
+              </div>
+
+              <div class="form-group">
+                <label for="set-welcome-es" class="form-label" data-i18n="fieldWelcomeEs">Missatge de benvinguda (Castellà)</label>
+                <textarea id="set-welcome-es" class="form-control" rows="3" maxlength="800"></textarea>
+              </div>
+
+              <div class="form-group">
+                <label for="set-default-lang" class="form-label" data-i18n="fieldDefaultLang">Idioma per defecte</label>
+                <select id="set-default-lang" class="form-control" style="max-width: 240px;">
+                  <option value="ca" data-i18n="langOptionCa">Català</option>
+                  <option value="es" data-i18n="langOptionEs">Castellà</option>
+                </select>
+              </div>
+
+              <button type="submit" id="btn-save-settings" class="btn btn-primary" data-i18n="btnSaveSettings">Desar configuració</button>
+            </form>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 16px;">
+            <div class="panel-card">
+              <h2 data-i18n="telegramHeading">Notificacions de Telegram</h2>
+              <div id="telegram-status-pill" class="telegram-status-pill off"></div>
+              <p id="telegram-help-text" style="margin: 0 0 16px; font-size: 0.9rem; color: var(--ink-secondary);"></p>
+              <button type="button" id="btn-telegram-test" class="btn btn-secondary btn-block" data-i18n="btnTelegramTest">Enviar missatge de prova</button>
+              <div id="telegram-test-msg" hidden></div>
+            </div>
+
+            <div class="panel-card">
+              <button type="button" id="settings-logout-btn" class="btn btn-danger-soft btn-block" data-i18n="navLogout">Tancar sessió</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Add / Edit Gift Modal -->
+  <div id="gift-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="gift-modal-title">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h2 id="gift-modal-title" class="modal-title" data-i18n="modalAddGiftTitle">Afegir un regal nou</h2>
+        <button type="button" id="gift-modal-close" class="modal-close" data-i18n-aria="ariaClose" aria-label="Tancar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <form id="gift-form" class="modal-body" novalidate>
+        <!-- Store Type Toggle -->
+        <div class="form-group">
+          <span class="form-label" data-i18n="fieldStoreType">On es pot comprar?</span>
+          <div class="segmented" role="group">
+            <button type="button" id="store-type-online" class="segmented-btn active">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+              </svg>
+              <span data-i18n="storeOnline">Botiga online</span>
+            </button>
+            <button type="button" id="store-type-physical" class="segmented-btn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+              </svg>
+              <span data-i18n="storePhysical">Botiga física</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Online URL + Autofill -->
+        <div id="online-fields-group" class="form-group">
+          <label for="gift-store-url" class="form-label" data-i18n="fieldStoreUrl">Enllaç del producte (URL)</label>
+          <div class="autofill-row">
+            <input type="url" id="gift-store-url" class="form-control" data-i18n-placeholder="fieldStoreUrlPlaceholder" placeholder="https://www.botiga.com/producte...">
+            <button type="button" id="btn-autofill" class="btn btn-soft">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/>
+              </svg>
+              <span id="btn-autofill-text" data-i18n="btnAutofill">Autocompletar</span>
+            </button>
+          </div>
+          <div id="autofill-status" class="form-hint" data-i18n="autofillHint">Enganxa l’enllaç i polsa Autocompletar per omplir títol, foto i preu automàticament.</div>
+        </div>
+
+        <!-- Store Name (shared) + Physical Address -->
+        <div class="form-group">
+          <label for="gift-store-name" class="form-label" data-i18n="fieldStoreName">Nom de la botiga</label>
+          <input type="text" id="gift-store-name" class="form-control" maxlength="120">
+        </div>
+
+        <div id="physical-fields-group" class="form-group" hidden>
+          <label for="gift-store-address" class="form-label" data-i18n="fieldStoreAddress">Adreça o ubicació de la botiga</label>
+          <input type="text" id="gift-store-address" class="form-control" maxlength="250" data-i18n-placeholder="fieldStoreAddressPh">
+        </div>
+
+        <!-- Photo Upload + URL -->
+        <div class="form-group">
+          <span class="form-label" data-i18n="fieldPhoto">Fotografia del producte</span>
+          <div class="photo-uploader">
+            <div id="gift-photo-preview" class="photo-preview-box"></div>
+            <div class="photo-controls">
+              <div class="photo-btn-row">
+                <input type="file" id="gift-photo-file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+                <button type="button" id="btn-upload-photo" class="btn btn-secondary btn-sm">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                  </svg>
+                  <span id="btn-upload-photo-text" data-i18n="btnUploadPhoto">Pujar foto</span>
+                </button>
+                <button type="button" id="btn-clear-photo" class="btn btn-ghost btn-sm" hidden data-i18n="btnClearPhoto">Treure foto</button>
+              </div>
+              <input type="text" id="gift-image-url" class="form-control" style="padding: 8px 11px; font-size: 0.88rem;" data-i18n-placeholder="fieldImageUrlPh" placeholder="O enganxa la URL d’una imatge...">
+            </div>
+          </div>
+        </div>
+
+        <!-- Primary Language Title & Description -->
+        <div class="form-group">
+          <label for="gift-title-primary" id="label-title-primary" class="form-label" data-i18n="fieldTitlePrimary">Nom del regal</label>
+          <input type="text" id="gift-title-primary" class="form-control" maxlength="160" required data-i18n-placeholder="fieldTitlePrimaryPh">
+        </div>
+
+        <div class="form-group">
+          <label for="gift-desc-primary" id="label-desc-primary" class="form-label" data-i18n="fieldDescPrimary">Descripció o detalls (talla, color...)</label>
+          <textarea id="gift-desc-primary" class="form-control" rows="2" maxlength="800" data-i18n-placeholder="fieldDescPrimaryPh"></textarea>
+        </div>
+
+        <!-- Optional Secondary Language Accordion -->
+        <details id="alt-lang-details" class="alt-lang-box">
+          <summary>
+            <span id="alt-lang-summary">Afegir traducció separada en Castellà (opcional)</span>
+            <span aria-hidden="true">▾</span>
+          </summary>
+          <div class="alt-lang-content">
+            <p class="form-hint" style="margin: 0 0 12px;" data-i18n="altLangHint">Si només omples un idioma, es mostrarà automàticament tant en Català com en Castellà.</p>
+            <div class="form-group">
+              <label for="gift-title-alt" id="label-title-alt" class="form-label">Nom en Castellà</label>
+              <input type="text" id="gift-title-alt" class="form-control" maxlength="160">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="gift-desc-alt" id="label-desc-alt" class="form-label">Descripció en Castellà</label>
+              <textarea id="gift-desc-alt" class="form-control" rows="2" maxlength="800"></textarea>
+            </div>
+          </div>
+        </details>
+
+        <!-- Category, Price, Quantity, Priority -->
+        <div class="form-row form-row-3">
+          <div class="form-group">
+            <label for="gift-category" class="form-label" data-i18n="fieldCategory">Categoria</label>
+            <select id="gift-category" class="form-control"></select>
+          </div>
+
+          <div class="form-group">
+            <label for="gift-price" class="form-label" data-i18n="fieldPrice">Preu aprox. (€)</label>
+            <input type="number" id="gift-price" class="form-control" step="0.01" min="0" placeholder="0,00">
+          </div>
+
+          <div class="form-group">
+            <label for="gift-quantity" class="form-label" data-i18n="fieldQuantity">Quantitat</label>
+            <input type="number" id="gift-quantity" class="form-control" step="1" min="1" max="99" value="1" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <span class="form-label" data-i18n="fieldPriority">Prioritat</span>
+          <div class="segmented" role="group">
+            <button type="button" id="priority-normal" class="segmented-btn active" data-i18n="priorityNormal">Normal</button>
+            <button type="button" id="priority-essential" class="segmented-btn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/>
+              </svg>
+              <span data-i18n="priorityEssential">Imprescindible</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="gift-form-error" class="form-error" hidden role="alert"></div>
+
+        <div class="modal-footer">
+          <button type="button" id="gift-form-cancel" class="btn btn-secondary" data-i18n="btnCancel">Cancel·lar</button>
+          <button type="submit" id="gift-form-save" class="btn btn-primary" data-i18n="btnSaveGift">Desar regal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Reusable Confirmation Modal (Delete Gift / Undo Purchase) -->
+  <div id="confirm-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h2 id="confirm-modal-title" class="modal-title"></h2>
+        <button type="button" id="confirm-modal-close" class="modal-close" data-i18n-aria="ariaClose" aria-label="Tancar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-modal-body" style="margin: 0; color: var(--ink-secondary);"></p>
+        <div class="modal-footer">
+          <button type="button" id="confirm-modal-cancel" class="btn btn-secondary" data-i18n="btnCancel">Cancel·lar</button>
+          <button type="button" id="confirm-modal-ok" class="btn btn-danger"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="/js/i18n.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>

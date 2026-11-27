@@ -1,0 +1,13 @@
+bin/
+obj/
+data/
+.env
+.git/
+.gitignore
+.vs/
+.idea/
+*.user
+*.suo
+README.md
+docker-compose.yml
+Dockerfile
