@@ -476,6 +476,7 @@ a:hover {
   font-size: 0.86rem;
   font-weight: 700;
   line-height: 1.45;
+  white-space: pre-line;
 }
 
 .modal-buy-guide-text .icon-inline {

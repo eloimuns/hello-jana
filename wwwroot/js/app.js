@@ -620,12 +620,13 @@
     const storeName = (gift.storeName || '').trim();
     const storeUrl = safeUrl(gift.storeUrl, false);
     const storeAddr = (gift.storeAddress || '').trim();
+    const customGuide = pickLocalized(gift.buyGuideCa, gift.buyGuideEs);
 
     if (isOnline && storeUrl) {
       dom.modalBuyGuide.appendChild(
         el('div', { className: 'modal-buy-guide-text' }, [
           iconSpan('info'),
-          el('span', { text: t('modalBuyGuideOnline') })
+          el('span', { text: customGuide || t('modalBuyGuideOnline') })
         ])
       );
       const label = storeName ? t('modalGoToStoreNamed', { store: storeName }) : t('modalGoToStore');
@@ -645,7 +646,7 @@
       dom.modalBuyGuide.appendChild(
         el('div', { className: 'modal-buy-guide-text' }, [
           iconSpan('info'),
-          el('span', { text: t('modalBuyGuidePhysical') })
+          el('span', { text: customGuide || t('modalBuyGuidePhysical') })
         ])
       );
       const detailChildren = [];
@@ -675,7 +676,7 @@
       dom.modalBuyGuide.appendChild(
         el('div', { className: 'modal-buy-guide-text' }, [
           iconSpan('info'),
-          el('span', { text: t('modalBuyGuideGeneric') })
+          el('span', { text: customGuide || t('modalBuyGuideGeneric') })
         ])
       );
     }

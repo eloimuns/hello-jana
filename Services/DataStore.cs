@@ -151,6 +151,11 @@ public sealed class DataStore : IDisposable
             data.Settings.DefaultLang = "ca";
         }
         data.Settings.ShippingAddress ??= "";
+        foreach (var gift in data.Gifts)
+        {
+            gift.BuyGuideCa ??= "";
+            gift.BuyGuideEs ??= "";
+        }
     }
 
     private void CreateBackupIfStoreExists()
@@ -277,6 +282,8 @@ public sealed class DataStore : IDisposable
                     TitleEs: gift.TitleEs,
                     DescriptionCa: gift.DescriptionCa,
                     DescriptionEs: gift.DescriptionEs,
+                    BuyGuideCa: gift.BuyGuideCa,
+                    BuyGuideEs: gift.BuyGuideEs,
                     Category: gift.Category,
                     StoreType: gift.StoreType,
                     StoreName: gift.StoreName,
@@ -770,6 +777,8 @@ public sealed class DataStore : IDisposable
             TitleEs: gift.TitleEs,
             DescriptionCa: gift.DescriptionCa,
             DescriptionEs: gift.DescriptionEs,
+            BuyGuideCa: gift.BuyGuideCa,
+            BuyGuideEs: gift.BuyGuideEs,
             Category: gift.Category,
             StoreType: gift.StoreType,
             StoreName: gift.StoreName,

@@ -124,12 +124,15 @@
     dom.giftTitlePrimary = document.getElementById('gift-title-primary');
     dom.labelDescPrimary = document.getElementById('label-desc-primary');
     dom.giftDescPrimary = document.getElementById('gift-desc-primary');
+    dom.giftBuyGuidePrimary = document.getElementById('gift-buy-guide-primary');
     dom.altLangDetails = document.getElementById('alt-lang-details');
     dom.altLangSummary = document.getElementById('alt-lang-summary');
     dom.labelTitleAlt = document.getElementById('label-title-alt');
     dom.giftTitleAlt = document.getElementById('gift-title-alt');
     dom.labelDescAlt = document.getElementById('label-desc-alt');
     dom.giftDescAlt = document.getElementById('gift-desc-alt');
+    dom.labelBuyGuideAlt = document.getElementById('label-buy-guide-alt');
+    dom.giftBuyGuideAlt = document.getElementById('gift-buy-guide-alt');
     dom.giftCategory = document.getElementById('gift-category');
     dom.giftPrice = document.getElementById('gift-price');
     dom.giftQuantity = document.getElementById('gift-quantity');
@@ -594,6 +597,10 @@
       'placeholder',
       t(isOnline ? 'fieldStoreNameOnlinePh' : 'fieldStoreNamePhysicalPh')
     );
+    dom.giftBuyGuidePrimary.setAttribute(
+      'placeholder',
+      t(isOnline ? 'modalBuyGuideOnline' : 'modalBuyGuidePhysical')
+    );
   }
 
   function setPriorityUI(priority) {
@@ -625,12 +632,17 @@
     dom.altLangSummary.textContent = t(primaryIsCa ? 'altLangToggleCa' : 'altLangToggleEs');
     dom.labelTitleAlt.textContent = t(primaryIsCa ? 'fieldTitleAltEs' : 'fieldTitleAltCa');
     dom.labelDescAlt.textContent = t(primaryIsCa ? 'fieldDescAltEs' : 'fieldDescAltCa');
+    dom.labelBuyGuideAlt.textContent = t(primaryIsCa ? 'fieldBuyGuideAltEs' : 'fieldBuyGuideAltCa');
     dom.giftModalTitle.textContent = t(
       state.giftModal.editingId ? 'modalEditGiftTitle' : 'modalAddGiftTitle'
     );
     dom.giftStoreName.setAttribute(
       'placeholder',
       t(state.giftModal.storeType === 'online' ? 'fieldStoreNameOnlinePh' : 'fieldStoreNamePhysicalPh')
+    );
+    dom.giftBuyGuidePrimary.setAttribute(
+      'placeholder',
+      t(state.giftModal.storeType === 'online' ? 'modalBuyGuideOnline' : 'modalBuyGuidePhysical')
     );
   }
 
@@ -674,9 +686,13 @@
 
       dom.giftTitlePrimary.value = primaryIsCa ? (gift.titleCa || '') : (gift.titleEs || '');
       dom.giftDescPrimary.value = primaryIsCa ? (gift.descriptionCa || '') : (gift.descriptionEs || '');
+      dom.giftBuyGuidePrimary.value = primaryIsCa ? (gift.buyGuideCa || '') : (gift.buyGuideEs || '');
       dom.giftTitleAlt.value = primaryIsCa ? (gift.titleEs || '') : (gift.titleCa || '');
       dom.giftDescAlt.value = primaryIsCa ? (gift.descriptionEs || '') : (gift.descriptionCa || '');
-      dom.altLangDetails.open = Boolean(dom.giftTitleAlt.value.trim() || dom.giftDescAlt.value.trim());
+      dom.giftBuyGuideAlt.value = primaryIsCa ? (gift.buyGuideEs || '') : (gift.buyGuideCa || '');
+      dom.altLangDetails.open = Boolean(
+        dom.giftTitleAlt.value.trim() || dom.giftDescAlt.value.trim() || dom.giftBuyGuideAlt.value.trim()
+      );
 
       dom.giftCategory.value = I18N.CATEGORIES.includes(gift.category) ? gift.category : 'otros';
       dom.giftPrice.value = gift.price !== null && gift.price !== undefined ? String(gift.price) : '';
@@ -691,8 +707,10 @@
       updatePhotoPreview('');
       dom.giftTitlePrimary.value = '';
       dom.giftDescPrimary.value = '';
+      dom.giftBuyGuidePrimary.value = '';
       dom.giftTitleAlt.value = '';
       dom.giftDescAlt.value = '';
+      dom.giftBuyGuideAlt.value = '';
       dom.altLangDetails.open = false;
       dom.giftCategory.value = 'otros';
       dom.giftPrice.value = '';
@@ -827,13 +845,17 @@
     const primaryIsCa = state.giftModal.primaryLang === 'ca';
     const titlePrimary = dom.giftTitlePrimary.value.trim();
     const descPrimary = dom.giftDescPrimary.value.trim();
+    const buyGuidePrimary = dom.giftBuyGuidePrimary.value.trim();
     const titleAlt = dom.giftTitleAlt.value.trim();
     const descAlt = dom.giftDescAlt.value.trim();
+    const buyGuideAlt = dom.giftBuyGuideAlt.value.trim();
 
     const titleCa = primaryIsCa ? titlePrimary : titleAlt;
     const titleEs = primaryIsCa ? titleAlt : titlePrimary;
     const descriptionCa = primaryIsCa ? descPrimary : descAlt;
     const descriptionEs = primaryIsCa ? descAlt : descPrimary;
+    const buyGuideCa = primaryIsCa ? buyGuidePrimary : buyGuideAlt;
+    const buyGuideEs = primaryIsCa ? buyGuideAlt : buyGuidePrimary;
 
     if (!titleCa && !titleEs) {
       dom.giftFormError.textContent = t('errTitleRequired');
@@ -870,6 +892,8 @@
       titleEs,
       descriptionCa,
       descriptionEs,
+      buyGuideCa,
+      buyGuideEs,
       category: dom.giftCategory.value || 'otros',
       storeType,
       storeName: dom.giftStoreName.value.trim(),

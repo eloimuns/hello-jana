@@ -39,6 +39,8 @@ public sealed class GiftItem
     public string TitleEs { get; set; } = "";
     public string DescriptionCa { get; set; } = "";
     public string DescriptionEs { get; set; } = "";
+    public string BuyGuideCa { get; set; } = "";
+    public string BuyGuideEs { get; set; } = "";
     public string Category { get; set; } = "otros";
     public string StoreType { get; set; } = "online";
     public string StoreName { get; set; } = "";
@@ -60,6 +62,8 @@ public sealed class GiftItem
         TitleEs = TitleEs,
         DescriptionCa = DescriptionCa,
         DescriptionEs = DescriptionEs,
+        BuyGuideCa = BuyGuideCa,
+        BuyGuideEs = BuyGuideEs,
         Category = Category,
         StoreType = StoreType,
         StoreName = StoreName,
@@ -113,6 +117,8 @@ public sealed record PublicGiftDto(
     string TitleEs,
     string DescriptionCa,
     string DescriptionEs,
+    string BuyGuideCa,
+    string BuyGuideEs,
     string Category,
     string StoreType,
     string StoreName,
@@ -166,6 +172,8 @@ public sealed record AdminGiftDto(
     string TitleEs,
     string DescriptionCa,
     string DescriptionEs,
+    string BuyGuideCa,
+    string BuyGuideEs,
     string Category,
     string StoreType,
     string StoreName,
@@ -216,7 +224,9 @@ public sealed record GiftUpsertRequest(
     string? Currency,
     string? ImageUrl,
     int? Quantity,
-    string? Priority);
+    string? Priority,
+    string? BuyGuideCa = null,
+    string? BuyGuideEs = null);
 
 public sealed record ReorderGiftsRequest(List<string>? OrderedIds);
 
@@ -348,6 +358,13 @@ public static partial class ValidationHelpers
             return (false, "description_too_long", null);
         }
 
+        var buyGuideCa = (req.BuyGuideCa ?? "").Trim();
+        var buyGuideEs = (req.BuyGuideEs ?? "").Trim();
+        if (buyGuideCa.Length > 500 || buyGuideEs.Length > 500)
+        {
+            return (false, "buy_guide_too_long", null);
+        }
+
         var category = string.IsNullOrWhiteSpace(req.Category) ? "otros" : req.Category.Trim().ToLowerInvariant();
         if (!ValidCategories.Contains(category))
         {
@@ -415,6 +432,8 @@ public static partial class ValidationHelpers
             TitleEs = titleEs,
             DescriptionCa = descriptionCa,
             DescriptionEs = descriptionEs,
+            BuyGuideCa = buyGuideCa,
+            BuyGuideEs = buyGuideEs,
             Category = category,
             StoreType = storeType,
             StoreName = storeName,
