@@ -586,9 +586,27 @@
   /* ========================================================================
      Add / Edit Gift Modal
      ======================================================================== */
+  function defaultBuyGuide(storeType, lang) {
+    const key = storeType === 'physical' ? 'modalBuyGuidePhysical' : 'modalBuyGuideOnline';
+    return I18N.tLang(lang || state.giftModal.primaryLang || I18N.getLang(), key);
+  }
+
+  function isDefaultBuyGuide(text) {
+    const trimmed = String(text || '').trim();
+    if (!trimmed) return true;
+    const keys = ['modalBuyGuideOnline', 'modalBuyGuidePhysical', 'modalBuyGuideGeneric'];
+    for (const lang of ['ca', 'es']) {
+      for (const key of keys) {
+        if (trimmed === I18N.tLang(lang, key).trim()) return true;
+      }
+    }
+    return false;
+  }
+
   function setStoreTypeUI(storeType) {
     const isOnline = storeType !== 'physical';
-    state.giftModal.storeType = isOnline ? 'online' : 'physical';
+    const nextType = isOnline ? 'online' : 'physical';
+    state.giftModal.storeType = nextType;
     dom.storeTypeOnline.classList.toggle('active', isOnline);
     dom.storeTypePhysical.classList.toggle('active', !isOnline);
     dom.onlineFieldsGroup.hidden = !isOnline;
@@ -599,8 +617,11 @@
     );
     dom.giftBuyGuidePrimary.setAttribute(
       'placeholder',
-      t(isOnline ? 'modalBuyGuideOnline' : 'modalBuyGuidePhysical')
+      defaultBuyGuide(nextType, state.giftModal.primaryLang)
     );
+    if (isDefaultBuyGuide(dom.giftBuyGuidePrimary.value)) {
+      dom.giftBuyGuidePrimary.value = defaultBuyGuide(nextType, state.giftModal.primaryLang);
+    }
   }
 
   function setPriorityUI(priority) {
@@ -686,10 +707,14 @@
 
       dom.giftTitlePrimary.value = primaryIsCa ? (gift.titleCa || '') : (gift.titleEs || '');
       dom.giftDescPrimary.value = primaryIsCa ? (gift.descriptionCa || '') : (gift.descriptionEs || '');
-      dom.giftBuyGuidePrimary.value = primaryIsCa ? (gift.buyGuideCa || '') : (gift.buyGuideEs || '');
+      const savedGuidePrimary = primaryIsCa ? (gift.buyGuideCa || '') : (gift.buyGuideEs || '');
+      const savedGuideAlt = primaryIsCa ? (gift.buyGuideEs || '') : (gift.buyGuideCa || '');
+      dom.giftBuyGuidePrimary.value = savedGuidePrimary.trim()
+        ? savedGuidePrimary
+        : (!savedGuideAlt.trim() ? defaultBuyGuide(gift.storeType || 'online', state.giftModal.primaryLang) : '');
       dom.giftTitleAlt.value = primaryIsCa ? (gift.titleEs || '') : (gift.titleCa || '');
       dom.giftDescAlt.value = primaryIsCa ? (gift.descriptionEs || '') : (gift.descriptionCa || '');
-      dom.giftBuyGuideAlt.value = primaryIsCa ? (gift.buyGuideEs || '') : (gift.buyGuideCa || '');
+      dom.giftBuyGuideAlt.value = savedGuideAlt;
       dom.altLangDetails.open = Boolean(
         dom.giftTitleAlt.value.trim() || dom.giftDescAlt.value.trim() || dom.giftBuyGuideAlt.value.trim()
       );
@@ -698,6 +723,7 @@
       dom.giftPrice.value = gift.price !== null && gift.price !== undefined ? String(gift.price) : '';
       dom.giftQuantity.value = String(Math.max(1, Number(gift.quantity) || 1));
     } else {
+      dom.giftBuyGuidePrimary.value = '';
       setStoreTypeUI('online');
       setPriorityUI('normal');
       dom.giftStoreUrl.value = '';
@@ -707,7 +733,7 @@
       updatePhotoPreview('');
       dom.giftTitlePrimary.value = '';
       dom.giftDescPrimary.value = '';
-      dom.giftBuyGuidePrimary.value = '';
+      dom.giftBuyGuidePrimary.value = defaultBuyGuide('online', state.giftModal.primaryLang);
       dom.giftTitleAlt.value = '';
       dom.giftDescAlt.value = '';
       dom.giftBuyGuideAlt.value = '';
@@ -854,8 +880,9 @@
     const titleEs = primaryIsCa ? titleAlt : titlePrimary;
     const descriptionCa = primaryIsCa ? descPrimary : descAlt;
     const descriptionEs = primaryIsCa ? descAlt : descPrimary;
-    const buyGuideCa = primaryIsCa ? buyGuidePrimary : buyGuideAlt;
-    const buyGuideEs = primaryIsCa ? buyGuideAlt : buyGuidePrimary;
+    const keepDefaultGuide = isDefaultBuyGuide(buyGuidePrimary) && !buyGuideAlt;
+    const buyGuideCa = keepDefaultGuide ? '' : (primaryIsCa ? buyGuidePrimary : buyGuideAlt);
+    const buyGuideEs = keepDefaultGuide ? '' : (primaryIsCa ? buyGuideAlt : buyGuidePrimary);
 
     if (!titleCa && !titleEs) {
       dom.giftFormError.textContent = t('errTitleRequired');

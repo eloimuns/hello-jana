@@ -195,7 +195,7 @@
       fieldDescPrimary: 'Descripció o detalls (talla, color...)',
       fieldDescPrimaryPh: 'Ex: Color sorra o verd sàlvia. Talla 0-3 mesos.',
       fieldBuyGuidePrimary: 'Missatge d’instruccions al popup de compra (opcional)',
-      fieldBuyGuideHint: 'Si el deixes buit, es mostrarà el missatge per defecte. Escriu aquí si vols donar instruccions especials per a aquest producte.',
+      fieldBuyGuideHint: 'Ja ve preomplert amb el text per defecte: pots deixar-lo tal qual o afegir-hi el que vulguis.',
       altLangToggleCa: 'Afegir traducció separada en Castellà (opcional)',
       altLangToggleEs: 'Afegir traducció separada en Català (opcional)',
       altLangHint: 'Si només omples un idioma, es mostrarà automàticament tant en Català com en Castellà.',
@@ -503,7 +503,7 @@
       fieldDescPrimary: 'Descripción o detalles (talla, color...)',
       fieldDescPrimaryPh: 'Ej: Color arena o verde salvia. Talla 0-3 meses.',
       fieldBuyGuidePrimary: 'Mensaje de instrucciones en el popup de compra (opcional)',
-      fieldBuyGuideHint: 'Si lo dejas vacío, se mostrará el mensaje por defecto. Escribe aquí si quieres dar instrucciones especiales para este producto.',
+      fieldBuyGuideHint: 'Ya viene preescrito con el texto por defecto: puedes dejarlo tal cual o añadir lo que quieras.',
       altLangToggleCa: 'Añadir traducción separada en Castellano (opcional)',
       altLangToggleEs: 'Añadir traducción separada en Catalán (opcional)',
       altLangHint: 'Si solo rellenas un idioma, se mostrará automáticamente tanto en Catalán como en Castellano.',
@@ -729,8 +729,8 @@
     });
   }
 
-  function t(key, vars) {
-    const table = DICT[currentLang] || DICT.ca;
+  function tLang(lang, key, vars) {
+    const table = DICT[lang] || DICT.ca;
     let str = Object.prototype.hasOwnProperty.call(table, key)
       ? table[key]
       : (DICT.ca[key] || key);
@@ -740,6 +740,10 @@
       );
     }
     return str;
+  }
+
+  function t(key, vars) {
+    return tLang(currentLang, key, vars);
   }
 
   const API_ERROR_MAP = {
@@ -973,6 +977,7 @@
     applyServerDefaultLang,
     onChange: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
     t,
+    tLang,
     translateApiError,
     applyI18n,
     applyTranslations: applyI18n,
