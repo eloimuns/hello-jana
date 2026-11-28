@@ -344,6 +344,7 @@ try {
     $hasPersonalPlaceholder = ($i18nContent -match 'Tieta Marta|Avi Joan|Tía Marta|Abuelo Juan|família López|familia López') -or
                               ($indexHtmlText -match 'Tieta Marta|Avi Joan|Tía Marta|Abuelo Juan')
     Assert-Test "Buyer placeholders use generic family terms (no specific personal names)" (-not $hasPersonalPlaceholder)
+    Assert-Test "Footer no longer contains footer-admin-link" ($indexHtmlText -notmatch 'footer-admin-link')
 
     # ------------------------------------------------------------------
     # PHASE 1: Publish & Start Server (matching Dockerfile publish + Invariant Globalization)
@@ -739,13 +740,45 @@ try {
     }
     $testAddress = "Raquel i Eloi`nC/ Exemple 12, 2n 1a`n08001 Barcelona"
     $rSetOk = Invoke-Api -Client $adm -Method "PUT" -Path "/api/admin/settings" -JsonBody @{
-        babyName = "Jana Maria"; dueDate = "Juny 2026"; welcomeCa = "Benvinguts!"; welcomeEs = "¡Bienvenidos!"; defaultLang = "es"; shippingAddress = $testAddress
+        babyName = "Jana Maria"; dueDate = "Juny 2026"; welcomeCa = "Benvinguts!"; welcomeEs = "¡Bienvenidos!"; defaultLang = "es"; shippingAddress = $testAddress; contact1Name = "Raquel"; contact1Phone = "+34 611 222 333"; contact2Name = "Eloi"; contact2Phone = "+34 644 555 666"
     }
     $rPubShip = Invoke-Api -Client $pub -Method "GET" -Path "/api/public/state"
-    Assert-Test "PUT /api/admin/settings validates dueDate<=40 & shippingAddress<=400 and persists to public state" `
+    Assert-Test "PUT /api/admin/settings validates dueDate<=40 & shippingAddress<=400 and persists contacts + address to public state" `
         ($rBadDue.Status -eq 400 -and $rBadShip.Status -eq 400 -and $rBadShip.Json.error -eq "invalid_shipping_address" -and
          $rSetOk.Status -eq 200 -and $rSetOk.Json.babyName -eq "Jana Maria" -and $rSetOk.Json.defaultLang -eq "es" -and
-         $rPubShip.Json.settings.shippingAddress -eq $testAddress)
+         $rPubShip.Json.settings.shippingAddress -eq $testAddress -and
+         $rPubShip.Json.settings.contact1Phone -eq "+34 611 222 333" -and
+         $rPubShip.Json.settings.contact2Phone -eq "+34 644 555 666")
+
+    # Guest password protection test (lock -> reject unauth -> unlock -> never leak password -> rotate invalidates old cookie -> clear restores open)
+    $guestSecret1 = "GUEST_PASS_JANA_111"
+    $guestSecret2 = "GUEST_PASS_JANA_222"
+    $rSetGuestPwd = Invoke-Api -Client $adm -Method "PUT" -Path "/api/admin/settings" -JsonBody @{
+        babyName = "Jana Maria"; dueDate = "Juny 2026"; welcomeCa = "Benvinguts!"; welcomeEs = "¡Bienvenidos!"; defaultLang = "es"; guestPassword = $guestSecret1
+    }
+    $guestObj = New-HttpClient -UseCookies
+    $guestClient = $guestObj.Client
+    $rLockedState  = Invoke-Api -Client $guestClient -Method "GET" -Path "/api/public/state"
+    $rLockedUpload = Invoke-Api -Client $guestClient -Method "GET" -Path $uploadedUrl
+    $rLockedBuy    = Invoke-Api -Client $guestClient -Method "POST" -Path "/api/public/gifts/$gift2Id/purchase" -JsonBody @{ buyerName = "Anon"; quantity = 1; confirmed = $true }
+    $rWrongUnlock  = Invoke-Api -Client $guestClient -Method "POST" -Path "/api/public/unlock" -JsonBody @{ password = "nope" }
+    $rGoodUnlock   = Invoke-Api -Client $guestClient -Method "POST" -Path "/api/public/unlock" -JsonBody @{ password = $guestSecret1 }
+    $rUnlockedState = Invoke-Api -Client $guestClient -Method "GET" -Path "/api/public/state"
+    $noPwdLeak = (-not $rUnlockedState.Text.Contains($guestSecret1)) -and ($rUnlockedState.Json.settings.guestPasswordEnabled -eq $true)
+    # Rotate password -> old guest cookie must immediately be rejected with 401
+    $null = Invoke-Api -Client $adm -Method "PUT" -Path "/api/admin/settings" -JsonBody @{
+        babyName = "Jana Maria"; dueDate = "Juny 2026"; welcomeCa = "Benvinguts!"; welcomeEs = "¡Bienvenidos!"; defaultLang = "es"; guestPassword = $guestSecret2
+    }
+    $rAfterRotate = Invoke-Api -Client $guestClient -Method "GET" -Path "/api/public/state"
+    # Clear guest password back to open for subsequent tests
+    $null = Invoke-Api -Client $adm -Method "PUT" -Path "/api/admin/settings" -JsonBody @{
+        babyName = "Jana Maria"; dueDate = "Juny 2026"; welcomeCa = "Benvinguts!"; welcomeEs = "¡Bienvenidos!"; defaultLang = "es"; guestPassword = ""
+    }
+    $guestClient.Dispose()
+    Assert-Test "Guest password locks public state/purchase/uploads, unlocks with HttpOnly cookie, never leaks password, and invalidates on rotation" `
+        ($rSetGuestPwd.Status -eq 200 -and $rLockedState.Status -eq 401 -and $rLockedUpload.Status -eq 401 -and $rLockedBuy.Status -eq 401 -and
+         $rWrongUnlock.Status -eq 401 -and $rGoodUnlock.Status -eq 200 -and $rUnlockedState.Status -eq 200 -and $noPwdLeak -and $rAfterRotate.Status -eq 401) `
+        "locked=$($rLockedState.Status)/$($rLockedUpload.Status)/$($rLockedBuy.Status) unlock=$($rGoodUnlock.Status) state=$($rUnlockedState.Status) noLeak=$noPwdLeak rotate=$($rAfterRotate.Status)"
 
     # Reset all purchases for a gift (mark purchased gift back as not purchased)
     $rResetGift2 = Invoke-Api -Client $adm -Method "DELETE" -Path "/api/admin/gifts/$gift2Id/purchases"

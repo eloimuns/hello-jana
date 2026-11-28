@@ -8,13 +8,18 @@
   const { t, translateApiError, pickLocalized, formatPrice, formatDate, safeUrl, el, iconSpan, showToast } = I18N;
 
   const state = {
+    locked: false,
     settings: {
       babyName: 'Jana',
       dueDate: '',
       welcomeCa: '',
       welcomeEs: '',
       defaultLang: 'ca',
-      shippingAddress: ''
+      shippingAddress: '',
+      contact1Name: 'Raquel',
+      contact1Phone: '',
+      contact2Name: 'Eloi',
+      contact2Phone: ''
     },
     stats: {
       totalItems: 0,
@@ -50,7 +55,19 @@
 
   function cacheDom() {
     dom.navBabyName = document.getElementById('nav-baby-name');
+    dom.navWishesPill = document.getElementById('nav-wishes-pill');
     dom.navWishesCount = document.getElementById('nav-wishes-count');
+    dom.guestGate = document.getElementById('guest-gate');
+    dom.guestGateTitle = document.getElementById('guest-gate-title');
+    dom.guestGateForm = document.getElementById('guest-gate-form');
+    dom.guestPasswordInput = document.getElementById('guest-password-input');
+    dom.guestTogglePwd = document.getElementById('guest-toggle-pwd');
+    dom.guestGateError = document.getElementById('guest-gate-error');
+    dom.guestGateSubmit = document.getElementById('guest-gate-submit');
+    dom.publicContent = document.getElementById('public-content');
+    dom.siteFooter = document.getElementById('site-footer');
+    dom.footerContactsWrap = document.getElementById('footer-contacts-wrap');
+    dom.footerContactsList = document.getElementById('footer-contacts-list');
     dom.heroTitle = document.getElementById('hero-title');
     dom.heroMeta = document.getElementById('hero-meta');
     dom.heroDuePill = document.getElementById('hero-due-pill');
@@ -121,8 +138,88 @@
     return raw || 'Jana';
   }
 
+  function showGuestGate(meta) {
+    state.locked = true;
+    if (meta && meta.babyName) {
+      state.settings.babyName = String(meta.babyName);
+    }
+    if (meta && meta.defaultLang) {
+      state.settings.defaultLang = meta.defaultLang;
+      I18N.applyServerDefaultLang(meta.defaultLang);
+    }
+    if (state.modal.open) {
+      state.modal.submitting = false;
+      closePurchaseModal();
+    }
+    dom.publicContent.hidden = true;
+    dom.siteFooter.hidden = true;
+    dom.navWishesPill.hidden = true;
+    dom.guestGate.hidden = false;
+    dom.guestGateError.hidden = true;
+    renderGuestGateTexts();
+    window.setTimeout(() => dom.guestPasswordInput.focus(), 60);
+  }
+
+  function showPublicContent() {
+    state.locked = false;
+    dom.guestGate.hidden = true;
+    dom.publicContent.hidden = false;
+    dom.siteFooter.hidden = false;
+    dom.navWishesPill.hidden = false;
+  }
+
+  function renderGuestGateTexts() {
+    const name = babyName();
+    document.title = t('pageTitlePublic', { name });
+    dom.navBabyName.textContent = name;
+    dom.guestGateTitle.textContent = t('guestGateTitle', { name });
+  }
+
+  async function handleGuestUnlock(evt) {
+    evt.preventDefault();
+    dom.guestGateError.hidden = true;
+    const password = dom.guestPasswordInput.value;
+    if (!password) {
+      dom.guestGateError.textContent = t('guestGateWrongPwd');
+      dom.guestGateError.hidden = false;
+      dom.guestPasswordInput.focus();
+      return;
+    }
+
+    dom.guestGateSubmit.disabled = true;
+    dom.guestGateSubmit.textContent = t('guestGateChecking');
+
+    try {
+      const resp = await fetch('/api/public/unlock', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ password })
+      });
+
+      if (!resp.ok) {
+        dom.guestGateError.textContent = resp.status === 429
+          ? t('guestGateRateLimited')
+          : t('guestGateWrongPwd');
+        dom.guestGateError.hidden = false;
+        dom.guestPasswordInput.select();
+        return;
+      }
+
+      dom.guestPasswordInput.value = '';
+      await loadPublicState(true);
+    } catch (err) {
+      console.error('Guest unlock error:', err);
+      dom.guestGateError.textContent = t('loadErrorDesc');
+      dom.guestGateError.hidden = false;
+    } finally {
+      dom.guestGateSubmit.disabled = false;
+      dom.guestGateSubmit.textContent = t('guestGateBtn');
+    }
+  }
+
   async function loadPublicState(showLoader = false) {
-    if (showLoader) {
+    if (showLoader && !state.locked) {
       dom.loadingState.hidden = false;
       dom.errorState.hidden = true;
       dom.giftsGrid.hidden = true;
@@ -131,9 +228,18 @@
 
     try {
       const resp = await fetch('/api/public/state', {
+        credentials: 'same-origin',
         headers: { Accept: 'application/json' },
         cache: 'no-store'
       });
+
+      if (resp.status === 401) {
+        let meta = null;
+        try { meta = await resp.json(); } catch (_) {}
+        showGuestGate(meta);
+        return;
+      }
+
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
       const data = await resp.json();
 
@@ -144,11 +250,13 @@
 
       I18N.applyServerDefaultLang(state.settings.defaultLang);
 
+      showPublicContent();
       dom.loadingState.hidden = true;
       dom.errorState.hidden = true;
       renderAll();
     } catch (err) {
       console.error('Failed to load registry state:', err);
+      showPublicContent();
       dom.loadingState.hidden = true;
       dom.giftsGrid.hidden = true;
       dom.giftsEmpty.hidden = true;
@@ -157,12 +265,106 @@
   }
 
   function renderAll() {
+    if (state.locked) {
+      renderGuestGateTexts();
+      return;
+    }
     renderHeaderAndHero();
     renderCategoryChips();
     renderGifts();
     renderWishesWall();
+    renderFooterContacts();
     if (state.modal.open) {
       refreshModalTexts();
+    }
+  }
+
+  function buildWhatsAppUrl(rawPhone) {
+    const trimmed = String(rawPhone || '').trim();
+    if (!trimmed) return '';
+    let digits = trimmed.replace(/[^\d]/g, '');
+    if (trimmed.startsWith('00')) {
+      digits = digits.slice(2);
+    } else if (!trimmed.startsWith('+') && digits.length === 9 && /^[6789]/.test(digits)) {
+      digits = '34' + digits;
+    }
+    if (digits.length < 7 || digits.length > 15) return '';
+    return 'https://wa.me/' + digits;
+  }
+
+  function buildTelHref(rawPhone) {
+    const cleaned = String(rawPhone || '').replace(/[^\d+]/g, '');
+    return cleaned.length >= 6 ? 'tel:' + cleaned : '';
+  }
+
+  function renderFooterContacts() {
+    const contacts = [
+      {
+        name: (state.settings.contact1Name || '').trim() || 'Raquel',
+        phone: (state.settings.contact1Phone || '').trim()
+      },
+      {
+        name: (state.settings.contact2Name || '').trim() || 'Eloi',
+        phone: (state.settings.contact2Phone || '').trim()
+      }
+    ].filter((c) => c.phone.length > 0);
+
+    dom.footerContactsList.textContent = '';
+    if (contacts.length === 0) {
+      dom.footerContactsWrap.hidden = true;
+      return;
+    }
+
+    dom.footerContactsWrap.hidden = false;
+    for (const c of contacts) {
+      const waUrl = buildWhatsAppUrl(c.phone);
+      const telHref = buildTelHref(c.phone);
+
+      const phoneNode = telHref
+        ? el('a', { href: telHref, className: 'contact-phone', text: c.phone })
+        : el('span', { className: 'contact-phone', text: c.phone });
+
+      const actions = [];
+      if (waUrl) {
+        actions.push(
+          el(
+            'a',
+            {
+              href: waUrl,
+              target: '_blank',
+              rel: 'noopener noreferrer',
+              className: 'contact-wa-btn',
+              'aria-label': t('contactWhatsappAria', { name: c.name }),
+              title: t('contactWhatsappAria', { name: c.name })
+            },
+            [iconSpan('whatsapp'), el('span', { text: 'WhatsApp' })]
+          )
+        );
+      }
+
+      actions.push(
+        el(
+          'button',
+          {
+            type: 'button',
+            className: 'contact-copy-btn',
+            title: t('contactCopyPhone'),
+            'aria-label': t('contactCopyPhone'),
+            onClick: () => copyTextToClipboard(c.phone, 'contactPhoneCopied')
+          },
+          [iconSpan('copy')]
+        )
+      );
+
+      dom.footerContactsList.appendChild(
+        el('div', { className: 'contact-chip' }, [
+          el('div', { className: 'contact-chip-main' }, [
+            el('span', { className: 'contact-name', text: c.name }),
+            phoneNode
+          ]),
+          el('div', { className: 'contact-chip-actions' }, actions)
+        ])
+      );
     }
   }
 
@@ -766,15 +968,15 @@
     }
   }
 
-  async function copyShippingAddress() {
-    const shipping = (state.settings.shippingAddress || '').trim();
-    if (!shipping) return;
+  async function copyTextToClipboard(text, toastKey) {
+    const clean = String(text || '').trim();
+    if (!clean) return;
     try {
       if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(shipping);
+        await navigator.clipboard.writeText(clean);
       } else {
         const ta = document.createElement('textarea');
-        ta.value = shipping;
+        ta.value = clean;
         ta.setAttribute('readonly', '');
         ta.style.position = 'fixed';
         ta.style.opacity = '0';
@@ -783,10 +985,14 @@
         document.execCommand('copy');
         ta.remove();
       }
-      showToast(t('shippingCopied'), 'success', 2600);
+      showToast(t(toastKey), 'success', 2600);
     } catch (err) {
       console.error('Clipboard copy failed:', err);
     }
+  }
+
+  function copyShippingAddress() {
+    return copyTextToClipboard(state.settings.shippingAddress, 'shippingCopied');
   }
 
   function refreshModalTexts() {
@@ -857,6 +1063,7 @@
     try {
       const resp = await fetch('/api/public/gifts/' + encodeURIComponent(gift.id) + '/purchase', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json'
@@ -869,6 +1076,12 @@
           confirmed: true
         })
       });
+
+      if (resp.status === 401) {
+        state.modal.submitting = false;
+        showGuestGate();
+        return;
+      }
 
       if (resp.status === 409) {
         state.modal.submitting = false;
@@ -922,6 +1135,11 @@
 
   function bindEvents() {
     dom.retryBtn.addEventListener('click', () => loadPublicState(true));
+    dom.guestGateForm.addEventListener('submit', handleGuestUnlock);
+    dom.guestTogglePwd.addEventListener('click', () => {
+      const isPwd = dom.guestPasswordInput.type === 'password';
+      dom.guestPasswordInput.type = isPwd ? 'text' : 'password';
+    });
     dom.modalShippingCopy.addEventListener('click', copyShippingAddress);
     dom.successShippingCopy.addEventListener('click', copyShippingAddress);
 

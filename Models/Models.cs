@@ -20,6 +20,11 @@ public sealed class AppSettings
         "¡Bienvenidos a la lista de nacimiento de Jana! Nos hace muchísima ilusión compartir este momento tan especial con vosotros. Si queréis hacerle un detallito, aquí encontraréis ideas de lo que necesitaremos.";
     public string DefaultLang { get; set; } = "ca";
     public string ShippingAddress { get; set; } = "";
+    public string GuestPassword { get; set; } = "";
+    public string Contact1Name { get; set; } = "Raquel";
+    public string Contact1Phone { get; set; } = "";
+    public string Contact2Name { get; set; } = "Eloi";
+    public string Contact2Phone { get; set; } = "";
 
     public AppSettings Clone() => new()
     {
@@ -28,8 +33,26 @@ public sealed class AppSettings
         WelcomeCa = WelcomeCa,
         WelcomeEs = WelcomeEs,
         DefaultLang = DefaultLang,
-        ShippingAddress = ShippingAddress
+        ShippingAddress = ShippingAddress,
+        GuestPassword = GuestPassword,
+        Contact1Name = Contact1Name,
+        Contact1Phone = Contact1Phone,
+        Contact2Name = Contact2Name,
+        Contact2Phone = Contact2Phone
     };
+
+    public PublicSettingsDto ToPublicDto() => new(
+        BabyName: BabyName,
+        DueDate: DueDate,
+        WelcomeCa: WelcomeCa,
+        WelcomeEs: WelcomeEs,
+        DefaultLang: DefaultLang,
+        ShippingAddress: ShippingAddress,
+        Contact1Name: Contact1Name,
+        Contact1Phone: Contact1Phone,
+        Contact2Name: Contact2Name,
+        Contact2Phone: Contact2Phone,
+        GuestPasswordEnabled: !string.IsNullOrEmpty(GuestPassword));
 }
 
 public sealed class GiftItem
@@ -143,8 +166,29 @@ public sealed record PublicWishDto(
     string GiftTitleEs,
     string CreatedAt);
 
+public sealed record PublicSettingsDto(
+    string BabyName,
+    string DueDate,
+    string WelcomeCa,
+    string WelcomeEs,
+    string DefaultLang,
+    string ShippingAddress,
+    string Contact1Name,
+    string Contact1Phone,
+    string Contact2Name,
+    string Contact2Phone,
+    bool GuestPasswordEnabled);
+
+public sealed record GuestAccessStatusDto(
+    bool Locked,
+    bool Unlocked,
+    string BabyName,
+    string DefaultLang);
+
+public sealed record GuestUnlockRequest(string? Password);
+
 public sealed record PublicStateResponse(
-    AppSettings Settings,
+    PublicSettingsDto Settings,
     WishlistStatsDto Stats,
     List<PublicGiftDto> Gifts,
     List<PublicWishDto> PublicWishes);
@@ -238,7 +282,12 @@ public sealed record UpdateSettingsRequest(
     string? WelcomeCa,
     string? WelcomeEs,
     string? DefaultLang,
-    string? ShippingAddress = null);
+    string? ShippingAddress = null,
+    string? GuestPassword = null,
+    string? Contact1Name = null,
+    string? Contact1Phone = null,
+    string? Contact2Name = null,
+    string? Contact2Phone = null);
 
 public sealed record FetchMetadataRequest(string? Url);
 

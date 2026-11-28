@@ -16,7 +16,12 @@
       welcomeCa: '',
       welcomeEs: '',
       defaultLang: 'ca',
-      shippingAddress: ''
+      shippingAddress: '',
+      guestPassword: '',
+      contact1Name: 'Raquel',
+      contact1Phone: '',
+      contact2Name: 'Eloi',
+      contact2Phone: ''
     },
     stats: {
       totalItems: 0,
@@ -92,6 +97,12 @@
     dom.setWelcomeEs = document.getElementById('set-welcome-es');
     dom.setShippingAddress = document.getElementById('set-shipping-address');
     dom.setDefaultLang = document.getElementById('set-default-lang');
+    dom.setGuestPassword = document.getElementById('set-guest-password');
+    dom.toggleGuestPwdBtn = document.getElementById('toggle-guest-pwd-btn');
+    dom.setContact1Name = document.getElementById('set-contact1-name');
+    dom.setContact1Phone = document.getElementById('set-contact1-phone');
+    dom.setContact2Name = document.getElementById('set-contact2-name');
+    dom.setContact2Phone = document.getElementById('set-contact2-phone');
     dom.btnSaveSettings = document.getElementById('btn-save-settings');
     dom.telegramStatusPill = document.getElementById('telegram-status-pill');
     dom.telegramHelpText = document.getElementById('telegram-help-text');
@@ -1146,6 +1157,11 @@
     dom.setWelcomeEs.value = state.settings.welcomeEs || '';
     dom.setShippingAddress.value = state.settings.shippingAddress || '';
     dom.setDefaultLang.value = state.settings.defaultLang === 'es' ? 'es' : 'ca';
+    dom.setGuestPassword.value = state.settings.guestPassword || '';
+    dom.setContact1Name.value = state.settings.contact1Name || 'Raquel';
+    dom.setContact1Phone.value = state.settings.contact1Phone || '';
+    dom.setContact2Name.value = state.settings.contact2Name || 'Eloi';
+    dom.setContact2Phone.value = state.settings.contact2Phone || '';
   }
 
   function renderTelegramStatus() {
@@ -1168,7 +1184,12 @@
       welcomeCa: dom.setWelcomeCa.value.trim(),
       welcomeEs: dom.setWelcomeEs.value.trim(),
       shippingAddress: dom.setShippingAddress.value.trim(),
-      defaultLang: dom.setDefaultLang.value === 'es' ? 'es' : 'ca'
+      defaultLang: dom.setDefaultLang.value === 'es' ? 'es' : 'ca',
+      guestPassword: dom.setGuestPassword.value.trim(),
+      contact1Name: dom.setContact1Name.value.trim() || 'Raquel',
+      contact1Phone: dom.setContact1Phone.value.trim(),
+      contact2Name: dom.setContact2Name.value.trim() || 'Eloi',
+      contact2Phone: dom.setContact2Phone.value.trim()
     };
 
     try {
@@ -1277,6 +1298,10 @@
     dom.togglePasswordBtn.addEventListener('click', () => {
       const isPwd = dom.loginPassword.type === 'password';
       dom.loginPassword.type = isPwd ? 'text' : 'password';
+    });
+    dom.toggleGuestPwdBtn.addEventListener('click', () => {
+      const isPwd = dom.setGuestPassword.type === 'password';
+      dom.setGuestPassword.type = isPwd ? 'text' : 'password';
     });
 
     dom.topbarLogout.addEventListener('click', handleLogout);

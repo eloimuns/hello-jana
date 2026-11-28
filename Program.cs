@@ -192,8 +192,14 @@ app.MapGet("/api/health", () => Results.Ok(new { status = "ok", app = "Jana" }))
 
 // ---------- Uploaded Images ----------
 
-app.MapGet("/uploads/{filename}", (string filename, UploadService uploads, HttpContext context) =>
+app.MapGet("/uploads/{filename}", async (string filename, UploadService uploads, DataStore store, AuthService auth, HttpContext context, CancellationToken ct) =>
 {
+    var (guestPassword, _, _) = await store.GetGuestAccessSnapshotAsync(ct);
+    if (!auth.HasGuestAccess(context, guestPassword))
+    {
+        return Results.Json(new { error = "guest_auth_required" }, statusCode: StatusCodes.Status401Unauthorized);
+    }
+
     if (!ValidationHelpers.UploadFilenameRegex().IsMatch(filename))
     {
         return Results.BadRequest(new { error = "invalid_filename" });
@@ -205,14 +211,57 @@ app.MapGet("/uploads/{filename}", (string filename, UploadService uploads, HttpC
     }
 
     context.Response.Headers["X-Content-Type-Options"] = "nosniff";
-    context.Response.Headers["Cache-Control"] = "public, max-age=604800";
+    context.Response.Headers["Cache-Control"] = string.IsNullOrEmpty(guestPassword)
+        ? "public, max-age=604800"
+        : "private, max-age=3600";
     return Results.File(fullPath, contentType);
 });
 
-// ---------- Public Wishlist API ----------
+// ---------- Public Wishlist Access & API ----------
 
-app.MapGet("/api/public/state", async (DataStore store, CancellationToken ct) =>
+app.MapGet("/api/public/access", async (DataStore store, AuthService auth, HttpContext context, CancellationToken ct) =>
 {
+    var (guestPassword, babyName, defaultLang) = await store.GetGuestAccessSnapshotAsync(ct);
+    var locked = !string.IsNullOrEmpty(guestPassword);
+    var unlocked = !locked || auth.HasGuestAccess(context, guestPassword);
+    return Results.Ok(new GuestAccessStatusDto(locked, unlocked, babyName, defaultLang));
+});
+
+app.MapPost("/api/public/unlock", async (GuestUnlockRequest? body, DataStore store, AuthService auth, HttpContext context, CancellationToken ct) =>
+{
+    var clientIp = AuthService.GetClientIp(context);
+    if (auth.IsGuestRateLimited(clientIp))
+    {
+        return Results.Json(new { error = "too_many_attempts" }, statusCode: StatusCodes.Status429TooManyRequests);
+    }
+
+    var (guestPassword, _, _) = await store.GetGuestAccessSnapshotAsync(ct);
+    if (string.IsNullOrEmpty(guestPassword))
+    {
+        return Results.Ok(new { ok = true });
+    }
+
+    if (body is null || !auth.VerifyGuestPassword(body.Password, guestPassword))
+    {
+        auth.RecordGuestFailedAttempt(clientIp);
+        return Results.Json(new { error = "invalid_password" }, statusCode: StatusCodes.Status401Unauthorized);
+    }
+
+    auth.ClearGuestFailedAttempts(clientIp);
+    auth.SetGuestSessionCookie(context, guestPassword);
+    return Results.Ok(new { ok = true });
+});
+
+app.MapGet("/api/public/state", async (DataStore store, AuthService auth, HttpContext context, CancellationToken ct) =>
+{
+    var (guestPassword, babyName, defaultLang) = await store.GetGuestAccessSnapshotAsync(ct);
+    if (!auth.HasGuestAccess(context, guestPassword))
+    {
+        return Results.Json(
+            new { error = "guest_auth_required", babyName, defaultLang },
+            statusCode: StatusCodes.Status401Unauthorized);
+    }
+
     var state = await store.GetPublicStateAsync(ct);
     return Results.Ok(state);
 });
@@ -227,6 +276,12 @@ app.MapPost("/api/public/gifts/{id}/purchase", async (
     ILoggerFactory loggerFactory,
     CancellationToken ct) =>
 {
+    var (guestPassword, _, _) = await store.GetGuestAccessSnapshotAsync(ct);
+    if (!auth.HasGuestAccess(context, guestPassword))
+    {
+        return Results.Json(new { error = "guest_auth_required" }, statusCode: StatusCodes.Status401Unauthorized);
+    }
+
     var clientIp = AuthService.GetClientIp(context);
     if (!auth.TryConsumePublicPurchaseSlot(clientIp))
     {

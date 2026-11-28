@@ -151,6 +151,11 @@ public sealed class DataStore : IDisposable
             data.Settings.DefaultLang = "ca";
         }
         data.Settings.ShippingAddress ??= "";
+        data.Settings.GuestPassword ??= "";
+        data.Settings.Contact1Name ??= "Raquel";
+        data.Settings.Contact1Phone ??= "";
+        data.Settings.Contact2Name ??= "Eloi";
+        data.Settings.Contact2Phone ??= "";
         foreach (var gift in data.Gifts)
         {
             gift.BuyGuideCa ??= "";
@@ -245,6 +250,24 @@ public sealed class DataStore : IDisposable
         File.Move(tmpPath, _storePath, overwrite: true);
     }
 
+    public async Task<(string GuestPassword, string BabyName, string DefaultLang)> GetGuestAccessSnapshotAsync(
+        CancellationToken ct = default)
+    {
+        await _lock.WaitAsync(ct);
+        try
+        {
+            return (
+                _data.Settings.GuestPassword ?? "",
+                string.IsNullOrWhiteSpace(_data.Settings.BabyName) ? "Jana" : _data.Settings.BabyName,
+                ValidationHelpers.ValidLanguages.Contains(_data.Settings.DefaultLang) ? _data.Settings.DefaultLang : "ca"
+            );
+        }
+        finally
+        {
+            _lock.Release();
+        }
+    }
+
     public async Task<PublicStateResponse> GetPublicStateAsync(CancellationToken ct = default)
     {
         await _lock.WaitAsync(ct);
@@ -326,7 +349,7 @@ public sealed class DataStore : IDisposable
                 PublicWishesCount: publicWishes.Count);
 
             return new PublicStateResponse(
-                Settings: _data.Settings.Clone(),
+                Settings: _data.Settings.ToPublicDto(),
                 Stats: stats,
                 Gifts: publicGifts,
                 PublicWishes: publicWishes);
@@ -733,6 +756,30 @@ public sealed class DataStore : IDisposable
             return (false, "invalid_shipping_address", null);
         }
 
+        var guestPassword = request.GuestPassword is null
+            ? null
+            : request.GuestPassword.Trim();
+        if (guestPassword is not null && guestPassword.Length > 80)
+        {
+            return (false, "invalid_guest_password", null);
+        }
+
+        var contact1Name = request.Contact1Name is null ? null : request.Contact1Name.Trim();
+        var contact2Name = request.Contact2Name is null ? null : request.Contact2Name.Trim();
+        if ((contact1Name is not null && contact1Name.Length > 40) ||
+            (contact2Name is not null && contact2Name.Length > 40))
+        {
+            return (false, "invalid_contact_name", null);
+        }
+
+        var contact1Phone = request.Contact1Phone is null ? null : request.Contact1Phone.Trim();
+        var contact2Phone = request.Contact2Phone is null ? null : request.Contact2Phone.Trim();
+        if ((contact1Phone is not null && contact1Phone.Length > 30) ||
+            (contact2Phone is not null && contact2Phone.Length > 30))
+        {
+            return (false, "invalid_contact_phone", null);
+        }
+
         await _lock.WaitAsync(ct);
         try
         {
@@ -744,6 +791,26 @@ public sealed class DataStore : IDisposable
             if (shippingAddress is not null)
             {
                 _data.Settings.ShippingAddress = shippingAddress;
+            }
+            if (guestPassword is not null)
+            {
+                _data.Settings.GuestPassword = guestPassword;
+            }
+            if (contact1Name is not null)
+            {
+                _data.Settings.Contact1Name = contact1Name;
+            }
+            if (contact1Phone is not null)
+            {
+                _data.Settings.Contact1Phone = contact1Phone;
+            }
+            if (contact2Name is not null)
+            {
+                _data.Settings.Contact2Name = contact2Name;
+            }
+            if (contact2Phone is not null)
+            {
+                _data.Settings.Contact2Phone = contact2Phone;
             }
 
             await SaveLockedAsync();

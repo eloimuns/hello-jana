@@ -231,6 +231,49 @@
                 </select>
               </div>
 
+              <hr class="settings-divider">
+              <h3 class="settings-subheading" data-i18n="settingsPrivacySection">Accés privat a la web pública</h3>
+
+              <div class="form-group">
+                <label for="set-guest-password" class="form-label" data-i18n="fieldGuestPassword">Contrasenya d’accés per a convidats (opcional)</label>
+                <div class="password-wrap" style="max-width: 360px;">
+                  <input type="password" id="set-guest-password" class="form-control" style="padding-right: 42px;" maxlength="80" autocomplete="new-password" data-i18n-placeholder="fieldGuestPasswordPh">
+                  <button type="button" id="toggle-guest-pwd-btn" class="password-toggle" data-i18n-aria="adminShowPassword" aria-label="Mostrar o amagar contrasenya">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                      <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                  </button>
+                </div>
+                <div class="form-hint" data-i18n="fieldGuestPasswordHint">Si poses una contrasenya, caldrà introduir-la per veure la llista i les fotos. Deixa-la buida per fer la web oberta.</div>
+              </div>
+
+              <hr class="settings-divider">
+              <h3 class="settings-subheading" data-i18n="settingsContactsSection">Telèfons de contacte (peu de pàgina)</h3>
+
+              <div class="form-row form-row-2">
+                <div class="form-group">
+                  <label for="set-contact1-name" class="form-label" data-i18n="fieldContact1Name">Nom contacte 1</label>
+                  <input type="text" id="set-contact1-name" class="form-control" maxlength="40" placeholder="Raquel">
+                </div>
+                <div class="form-group">
+                  <label for="set-contact1-phone" class="form-label" data-i18n="fieldContactPhone">Telèfon</label>
+                  <input type="tel" id="set-contact1-phone" class="form-control" maxlength="30" data-i18n-placeholder="fieldContactPhonePh" placeholder="+34 612 345 678">
+                </div>
+              </div>
+
+              <div class="form-row form-row-2">
+                <div class="form-group">
+                  <label for="set-contact2-name" class="form-label" data-i18n="fieldContact2Name">Nom contacte 2</label>
+                  <input type="text" id="set-contact2-name" class="form-control" maxlength="40" placeholder="Eloi">
+                </div>
+                <div class="form-group">
+                  <label for="set-contact2-phone" class="form-label" data-i18n="fieldContactPhone">Telèfon</label>
+                  <input type="tel" id="set-contact2-phone" class="form-control" maxlength="30" data-i18n-placeholder="fieldContactPhonePh" placeholder="+34 612 345 678">
+                </div>
+              </div>
+              <div class="form-hint" style="margin-top: -8px; margin-bottom: 18px;" data-i18n="fieldContactsHint">Es mostraran al peu de la web amb icona de WhatsApp i botó per copiar el número. Deixa un telèfon buit per amagar-lo.</div>
+
               <button type="submit" id="btn-save-settings" class="btn btn-primary" data-i18n="btnSaveSettings">Desar configuració</button>
             </form>
           </div>

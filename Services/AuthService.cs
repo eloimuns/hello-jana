@@ -7,15 +7,19 @@ namespace JanaWishlist.Services;
 public sealed class AuthService
 {
     public const string SessionCookieName = "jana_admin_session";
+    public const string GuestCookieName = "jana_guest_session";
     private const string DefaultPassword = "jana2026";
     private const int MaxFailedAttempts = 10;
+    private const int MaxGuestFailedAttempts = 15;
     private const int MaxPublicPurchaseRequests = 30;
     private static readonly TimeSpan RateLimitWindow = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan SessionLifetime = TimeSpan.FromDays(7);
+    private static readonly TimeSpan GuestSessionLifetime = TimeSpan.FromDays(30);
 
     private readonly byte[] _passwordHash;
     private readonly byte[] _signingKey;
     private readonly ConcurrentDictionary<string, RateLimitBucket> _loginFailures = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, RateLimitBucket> _guestLoginFailures = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, RateLimitBucket> _publicPurchaseRequests = new(StringComparer.Ordinal);
     private readonly ILogger<AuthService> _logger;
 
@@ -233,6 +237,150 @@ public sealed class AuthService
             Path = "/",
             Secure = context.Request.IsHttps
         });
+    }
+
+    // ---------- Guest Access Protection ----------
+
+    public bool IsGuestRateLimited(string clientIp)
+    {
+        var key = NormalizeIp(clientIp);
+        if (!_guestLoginFailures.TryGetValue(key, out var bucket))
+        {
+            return false;
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        lock (bucket)
+        {
+            PruneOldAttempts(bucket, now);
+            return bucket.Attempts.Count >= MaxGuestFailedAttempts;
+        }
+    }
+
+    public void RecordGuestFailedAttempt(string clientIp)
+    {
+        var key = NormalizeIp(clientIp);
+        var now = DateTimeOffset.UtcNow;
+
+        if (_guestLoginFailures.Count > 500)
+        {
+            PruneBuckets(_guestLoginFailures, now);
+        }
+
+        var bucket = _guestLoginFailures.GetOrAdd(key, _ => new RateLimitBucket());
+        lock (bucket)
+        {
+            PruneOldAttempts(bucket, now);
+            bucket.Attempts.Enqueue(now);
+        }
+    }
+
+    public void ClearGuestFailedAttempts(string clientIp)
+    {
+        _guestLoginFailures.TryRemove(NormalizeIp(clientIp), out _);
+    }
+
+    public bool VerifyGuestPassword(string? candidate, string expectedPassword)
+    {
+        if (string.IsNullOrEmpty(expectedPassword))
+        {
+            return true;
+        }
+
+        if (string.IsNullOrEmpty(candidate))
+        {
+            return false;
+        }
+
+        var expectedHash = SHA256.HashData(Encoding.UTF8.GetBytes(expectedPassword));
+        var candidateHash = SHA256.HashData(Encoding.UTF8.GetBytes(candidate));
+        return CryptographicOperations.FixedTimeEquals(expectedHash, candidateHash);
+    }
+
+    public bool HasGuestAccess(HttpContext context, string currentGuestPassword)
+    {
+        if (string.IsNullOrEmpty(currentGuestPassword))
+        {
+            return true;
+        }
+
+        // Logged-in parents always have access to the public page
+        if (IsAuthenticated(context))
+        {
+            return true;
+        }
+
+        return context.Request.Cookies.TryGetValue(GuestCookieName, out var token)
+            && ValidateGuestSessionToken(token, currentGuestPassword);
+    }
+
+    public void SetGuestSessionCookie(HttpContext context, string currentGuestPassword)
+    {
+        var expUnix = DateTimeOffset.UtcNow.Add(GuestSessionLifetime).ToUnixTimeSeconds();
+        var fingerprint = ComputePasswordFingerprint(currentGuestPassword);
+        var nonce = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
+        var payload = $"guest.{expUnix}.{fingerprint}.{nonce}";
+        var sig = ComputeSignatureHex(payload);
+        var token = $"{payload}.{sig}";
+
+        context.Response.Cookies.Append(GuestCookieName, token, new CookieOptions
+        {
+            HttpOnly = true,
+            SameSite = SameSiteMode.Lax,
+            Path = "/",
+            Secure = context.Request.IsHttps,
+            Expires = DateTimeOffset.UtcNow.Add(GuestSessionLifetime),
+            IsEssential = true
+        });
+    }
+
+    private bool ValidateGuestSessionToken(string? token, string currentGuestPassword)
+    {
+        if (string.IsNullOrWhiteSpace(token) || token.Length > 256)
+        {
+            return false;
+        }
+
+        var parts = token.Split('.');
+        if (parts.Length != 5 || !string.Equals(parts[0], "guest", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var expPart = parts[1];
+        var fpPart = parts[2];
+        var noncePart = parts[3];
+        var sigPart = parts[4];
+
+        if (!long.TryParse(expPart, out var expUnix) || expUnix <= DateTimeOffset.UtcNow.ToUnixTimeSeconds())
+        {
+            return false;
+        }
+
+        if (fpPart.Length != 16 || noncePart.Length != 32 || sigPart.Length != 64)
+        {
+            return false;
+        }
+
+        var expectedFp = ComputePasswordFingerprint(currentGuestPassword);
+        if (!CryptographicOperations.FixedTimeEquals(
+                Encoding.UTF8.GetBytes(fpPart),
+                Encoding.UTF8.GetBytes(expectedFp)))
+        {
+            return false;
+        }
+
+        var payload = $"guest.{expPart}.{fpPart}.{noncePart}";
+        var expectedSigHex = ComputeSignatureHex(payload);
+        return CryptographicOperations.FixedTimeEquals(
+            Encoding.UTF8.GetBytes(sigPart),
+            Encoding.UTF8.GetBytes(expectedSigHex));
+    }
+
+    private static string ComputePasswordFingerprint(string password)
+    {
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(password));
+        return Convert.ToHexStringLower(hash.AsSpan(0, 8));
     }
 
     public static string GetClientIp(HttpContext context)
