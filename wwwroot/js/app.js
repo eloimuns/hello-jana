@@ -13,7 +13,8 @@
       dueDate: '',
       welcomeCa: '',
       welcomeEs: '',
-      defaultLang: 'ca'
+      defaultLang: 'ca',
+      shippingAddress: ''
     },
     stats: {
       totalItems: 0,
@@ -69,6 +70,10 @@
     dom.wishesTitle = document.getElementById('wishes-title');
     dom.wishesGrid = document.getElementById('wishes-grid');
     dom.wishesEmpty = document.getElementById('wishes-empty');
+    dom.shippingBanner = document.getElementById('shipping-banner');
+    dom.shippingAddressText = document.getElementById('shipping-address-text');
+    dom.shippingCopyBtn = document.getElementById('shipping-copy-btn');
+    dom.footerParents = document.getElementById('footer-parents');
     dom.footerText = document.getElementById('footer-text');
 
     // Purchase Modal
@@ -100,6 +105,9 @@
     dom.step3Box = document.getElementById('purchase-step-3');
     dom.successTitle = document.getElementById('success-title');
     dom.successBody = document.getElementById('success-body');
+    dom.successShippingBox = document.getElementById('success-shipping-box');
+    dom.successShippingText = document.getElementById('success-shipping-text');
+    dom.successShippingCopy = document.getElementById('success-shipping-copy');
     dom.successWishesLink = document.getElementById('success-wishes-link');
     dom.successDone = document.getElementById('success-done');
   }
@@ -160,9 +168,18 @@
     dom.navBabyName.textContent = name;
     dom.heroTitle.textContent = t('heroTitle', { name });
     dom.wishesTitle.textContent = t('wishesTitle', { name });
+    dom.footerParents.textContent = t('footerParentsLine', { name });
     dom.footerText.textContent = t('footerMadeWith', { name });
     dom.buyerNoteLabel.textContent = t('noteLabel', { name });
     dom.visPublicDesc.textContent = t('visPublicDesc', { name });
+
+    const shipping = (state.settings.shippingAddress || '').trim();
+    if (shipping) {
+      dom.shippingAddressText.textContent = shipping;
+      dom.shippingBanner.hidden = false;
+    } else {
+      dom.shippingBanner.hidden = true;
+    }
 
     const wishesCount = state.publicWishes.length;
     dom.navWishesCount.textContent = String(wishesCount);
@@ -654,6 +671,37 @@
     dom.successTitle.textContent = t('successTitle', { buyer: summary.buyerName });
     dom.successBody.textContent = t(summary.showedOnWall ? 'successBodyPublic' : 'successBody', { gift: giftTitle });
     dom.successWishesLink.hidden = !summary.showedOnWall;
+
+    const shipping = (state.settings.shippingAddress || '').trim();
+    if (shipping && summary.isOnline) {
+      dom.successShippingText.textContent = shipping;
+      dom.successShippingBox.hidden = false;
+    } else {
+      dom.successShippingBox.hidden = true;
+    }
+  }
+
+  async function copyShippingAddress() {
+    const shipping = (state.settings.shippingAddress || '').trim();
+    if (!shipping) return;
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(shipping);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = shipping;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      }
+      showToast(t('shippingCopied'), 'success', 2600);
+    } catch (err) {
+      console.error('Clipboard copy failed:', err);
+    }
   }
 
   function refreshModalTexts() {
@@ -761,7 +809,8 @@
         buyerName: draft.buyerName,
         giftTitleCa: gift.titleCa || '',
         giftTitleEs: gift.titleEs || '',
-        showedOnWall
+        showedOnWall,
+        isOnline: (gift.storeType || 'online') === 'online'
       };
       state.modal.submitting = false;
       dom.step2Confirm.disabled = false;
@@ -785,6 +834,8 @@
 
   function bindEvents() {
     dom.retryBtn.addEventListener('click', () => loadPublicState(true));
+    dom.shippingCopyBtn.addEventListener('click', copyShippingAddress);
+    dom.successShippingCopy.addEventListener('click', copyShippingAddress);
 
     // Search
     dom.searchInput.addEventListener('input', () => {

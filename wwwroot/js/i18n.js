@@ -71,7 +71,7 @@
       step1Label: 'Les teves dades',
       step2Label: 'Confirmació',
       buyerNameLabel: 'El teu nom',
-      buyerNamePlaceholder: 'Ex: Tieta Marta, Avi Joan, família López...',
+      buyerNamePlaceholder: 'Ex: Tiets, avis, amics...',
       quantityLabel: 'Quantes unitats vols regalar?',
       quantityOption: '{n} unitat',
       quantityOptionPlural: '{n} unitats',
@@ -115,8 +115,16 @@
       wishesEmptyTitle: 'El mur espera el primer desig',
       wishesEmptyDesc: 'Encara no hi ha cap dedicatòria pública. Sigues el primer a deixar un missatge bonic per a la {name}!',
 
+      // Shipping Address
+      shippingTitle: 'Enviament a casa',
+      shippingSubtitle: 'Si compres online o des de fora, ens ho pots enviar directament aquí:',
+      shippingCopyBtn: 'Copiar adreça',
+      shippingCopied: 'Adreça copiada al porta-retalls!',
+      shippingModalHint: 'Si ho envies a casa nostra, aquí tens l’adreça:',
+
       // Footer
-      footerMadeWith: 'Fet amb molta estima per a l’arribada de la {name}',
+      footerParentsLine: 'Amb tota la il·lusió, la Raquel i l’Eloi · els pares de la {name}',
+      footerMadeWith: 'Gràcies per compartir amb nosaltres l’arribada de la {name}',
 
       // Admin — Login
       adminLoginTitle: 'Espai dels papis',
@@ -145,6 +153,7 @@
       adminNoGifts: 'Encara no heu afegit cap regal. Polseu «+ Afegir regal» per començar!',
       adminMoveUp: 'Pujar posició',
       adminMoveDown: 'Baixar posició',
+      adminMarkUnpurchased: 'Marcar no comprat',
       adminEdit: 'Editar',
       adminDelete: 'Eliminar',
       adminOrderSaved: 'Ordre actualitzat',
@@ -224,6 +233,11 @@
       confirmUndoTitle: 'Desfer aquesta compra?',
       confirmUndoBody: 'Es retornarà la unitat de «{title}» (reservada per {buyer}) a disponible i s’esborrarà aquesta compra.',
       confirmUndoBtn: 'Sí, desfer compra',
+      confirmResetGiftTitle: 'Marcar com a no comprat?',
+      confirmResetGiftOneBody: 'Segur que vols tornar a posar «{title}» (comprat per {buyer}) com a disponible? S’esborrarà el registre d’aquesta compra.',
+      confirmResetGiftManyBody: 'Segur que vols desfer totes les compres ({count}) de «{title}» i deixar totes les unitats disponibles de nou?',
+      confirmResetGiftBtn: 'Sí, marcar no comprat',
+      toastGiftReset: 'El regal torna a estar marcat com a no comprat!',
 
       // Admin — Settings Tab
       settingsHeading: 'Dades de la llista',
@@ -232,6 +246,9 @@
       fieldDueDatePh: 'Ex: Juny 2026 o 15/06/2026',
       fieldWelcomeCa: 'Missatge de benvinguda (Català)',
       fieldWelcomeEs: 'Missatge de benvinguda (Castellà)',
+      fieldShippingAddress: 'Adreça de casa per a enviaments (opcional)',
+      fieldShippingAddressPh: 'Ex: Raquel i Eloi\nC/ Exemple 12, 2n 1a\n08001 Ciutat',
+      fieldShippingAddressHint: 'Si l’omples, es mostrarà a la web pública amb un botó per copiar-la fàcilment (ideal per a gent de fora). Deixa-la buida per amagar-la.',
       fieldDefaultLang: 'Idioma per defecte',
       langOptionCa: 'Català',
       langOptionEs: 'Castellà',
@@ -265,6 +282,7 @@
       errApi_gift_not_found: 'Aquest regal ja no existeix a la llista.',
       errApi_purchase_not_found: 'Aquesta compra ja no existeix.',
       errApi_invalid_due_date: 'La data prevista és massa llarga (màxim 40 caràcters).',
+      errApi_invalid_shipping_address: 'L’adreça d’enviament és massa llarga (màxim 400 caràcters).',
       errApi_invalid_quantity: 'La quantitat indicada no és vàlida.',
       errApi_confirmation_required: 'Cal confirmar la compra abans d’enviar-la.',
       errApi_empty_note: 'No es pot fer pública una dedicatòria buida.',
@@ -348,7 +366,7 @@
       step1Label: 'Tus datos',
       step2Label: 'Confirmación',
       buyerNameLabel: 'Tu nombre',
-      buyerNamePlaceholder: 'Ej: Tía Marta, Abuelo Juan, familia López...',
+      buyerNamePlaceholder: 'Ej: Tíos, abuelos, amigos...',
       quantityLabel: '¿Cuántas unidades quieres regalar?',
       quantityOption: '{n} unidad',
       quantityOptionPlural: '{n} unidades',
@@ -392,8 +410,16 @@
       wishesEmptyTitle: 'El muro espera el primer deseo',
       wishesEmptyDesc: 'Todavía no hay ninguna dedicatoria pública. ¡Sé el primero en dejar un mensaje bonito para {name}!',
 
+      // Shipping Address
+      shippingTitle: 'Envío a casa',
+      shippingSubtitle: 'Si compras online o desde fuera, puedes enviarlo directamente aquí:',
+      shippingCopyBtn: 'Copiar dirección',
+      shippingCopied: '¡Dirección copiada al portapapeles!',
+      shippingModalHint: 'Si lo envías a nuestra casa, aquí tienes la dirección:',
+
       // Footer
-      footerMadeWith: 'Hecho con mucho cariño para la llegada de {name}',
+      footerParentsLine: 'Con toda la ilusión, Raquel y Eloi · los papás de {name}',
+      footerMadeWith: 'Gracias por acompañarnos en la llegada de {name}',
 
       // Admin — Login
       adminLoginTitle: 'Espacio de los papis',
@@ -422,6 +448,7 @@
       adminNoGifts: 'Todavía no habéis añadido ningún regalo. Pulsad «+ Añadir regalo» para empezar.',
       adminMoveUp: 'Subir posición',
       adminMoveDown: 'Bajar posición',
+      adminMarkUnpurchased: 'Marcar no comprado',
       adminEdit: 'Editar',
       adminDelete: 'Eliminar',
       adminOrderSaved: 'Orden actualizado',
@@ -501,6 +528,11 @@
       confirmUndoTitle: '¿Deshacer esta compra?',
       confirmUndoBody: 'Se devolverá la unidad de «{title}» (reservada por {buyer}) a disponible y se borrará esta compra.',
       confirmUndoBtn: 'Sí, deshacer compra',
+      confirmResetGiftTitle: '¿Marcar como no comprado?',
+      confirmResetGiftOneBody: '¿Seguro que quieres volver a poner «{title}» (comprado por {buyer}) como disponible? Se borrará el registro de esta compra.',
+      confirmResetGiftManyBody: '¿Seguro que quieres deshacer todas las compras ({count}) de «{title}» y dejar todas las unidades disponibles de nuevo?',
+      confirmResetGiftBtn: 'Sí, marcar no comprado',
+      toastGiftReset: '¡El regalo vuelve a estar marcado como no comprado!',
 
       // Admin — Settings Tab
       settingsHeading: 'Datos de la lista',
@@ -509,6 +541,9 @@
       fieldDueDatePh: 'Ej: Junio 2026 o 15/06/2026',
       fieldWelcomeCa: 'Mensaje de bienvenida (Catalán)',
       fieldWelcomeEs: 'Mensaje de bienvenida (Castellano)',
+      fieldShippingAddress: 'Dirección de casa para envíos (opcional)',
+      fieldShippingAddressPh: 'Ej: Raquel y Eloi\nC/ Ejemplo 12, 2º 1ª\n08001 Ciudad',
+      fieldShippingAddressHint: 'Si la rellenas, se mostrará en la web pública con un botón para copiarla fácilmente (ideal para gente de fuera). Déjala vacía para ocultarla.',
       fieldDefaultLang: 'Idioma por defecto',
       langOptionCa: 'Catalán',
       langOptionEs: 'Castellano',
@@ -542,6 +577,7 @@
       errApi_gift_not_found: 'Este regalo ya no existe en la lista.',
       errApi_purchase_not_found: 'Esta compra ya no existe.',
       errApi_invalid_due_date: 'La fecha prevista es demasiado larga (máximo 40 caracteres).',
+      errApi_invalid_shipping_address: 'La dirección de envío es demasiado larga (máximo 400 caracteres).',
       errApi_invalid_quantity: 'La cantidad indicada no es válida.',
       errApi_confirmation_required: 'Debes confirmar la compra antes de enviarla.',
       errApi_empty_note: 'No se puede hacer pública una dedicatoria vacía.',
@@ -697,6 +733,7 @@
     gift_not_found: 'errApi_gift_not_found',
     purchase_not_found: 'errApi_purchase_not_found',
     invalid_due_date: 'errApi_invalid_due_date',
+    invalid_shipping_address: 'errApi_invalid_shipping_address',
     invalid_quantity: 'errApi_invalid_quantity',
     confirmation_required: 'errApi_confirmation_required',
     empty_note: 'errApi_empty_note',

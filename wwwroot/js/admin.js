@@ -15,7 +15,8 @@
       dueDate: '',
       welcomeCa: '',
       welcomeEs: '',
-      defaultLang: 'ca'
+      defaultLang: 'ca',
+      shippingAddress: ''
     },
     stats: {
       totalItems: 0,
@@ -89,6 +90,7 @@
     dom.setDueDate = document.getElementById('set-due-date');
     dom.setWelcomeCa = document.getElementById('set-welcome-ca');
     dom.setWelcomeEs = document.getElementById('set-welcome-es');
+    dom.setShippingAddress = document.getElementById('set-shipping-address');
     dom.setDefaultLang = document.getElementById('set-default-lang');
     dom.btnSaveSettings = document.getElementById('btn-save-settings');
     dom.telegramStatusPill = document.getElementById('telegram-status-pill');
@@ -459,6 +461,20 @@
         );
       }
 
+      if (purchased > 0) {
+        actions.push(
+          el(
+            'button',
+            {
+              type: 'button',
+              className: 'btn btn-soft btn-sm',
+              onClick: () => askResetGiftPurchases(gift)
+            },
+            [iconSpan('undo'), el('span', { text: t('adminMarkUnpurchased') })]
+          )
+        );
+      }
+
       actions.push(
         el(
           'button',
@@ -536,6 +552,29 @@
         });
         if (!resp.ok) throw new Error('HTTP ' + resp.status);
         showToast(t('toastGiftDeleted'), 'success');
+        await loadAdminState();
+      }
+    });
+  }
+
+  function askResetGiftPurchases(gift) {
+    const title = pickLocalized(gift.titleCa, gift.titleEs) || '—';
+    const giftPurchases = Array.isArray(gift.purchases) ? gift.purchases : [];
+    const count = giftPurchases.length || Number(gift.purchasedCount) || 1;
+    const body = count === 1 && giftPurchases[0] && giftPurchases[0].buyerName
+      ? t('confirmResetGiftOneBody', { title, buyer: giftPurchases[0].buyerName })
+      : t('confirmResetGiftManyBody', { title, count });
+
+    openConfirmModal({
+      title: t('confirmResetGiftTitle'),
+      body,
+      confirmLabel: t('confirmResetGiftBtn'),
+      onConfirm: async () => {
+        const resp = await apiFetch('/api/admin/gifts/' + encodeURIComponent(gift.id) + '/purchases', {
+          method: 'DELETE'
+        });
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        showToast(t('toastGiftReset'), 'success');
         await loadAdminState();
       }
     });
@@ -1035,6 +1074,7 @@
     dom.setDueDate.value = state.settings.dueDate || '';
     dom.setWelcomeCa.value = state.settings.welcomeCa || '';
     dom.setWelcomeEs.value = state.settings.welcomeEs || '';
+    dom.setShippingAddress.value = state.settings.shippingAddress || '';
     dom.setDefaultLang.value = state.settings.defaultLang === 'es' ? 'es' : 'ca';
   }
 
@@ -1057,6 +1097,7 @@
       dueDate: dom.setDueDate.value.trim(),
       welcomeCa: dom.setWelcomeCa.value.trim(),
       welcomeEs: dom.setWelcomeEs.value.trim(),
+      shippingAddress: dom.setShippingAddress.value.trim(),
       defaultLang: dom.setDefaultLang.value === 'es' ? 'es' : 'ca'
     };
 

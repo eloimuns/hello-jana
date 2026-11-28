@@ -429,6 +429,17 @@ adminApi.MapDelete("/gifts/{id}", async (string id, DataStore store, UploadServi
     return Results.Ok(new { ok = true });
 });
 
+adminApi.MapDelete("/gifts/{id}/purchases", async (string id, DataStore store, CancellationToken ct) =>
+{
+    var (giftFound, removedCount) = await store.ResetGiftPurchasesAsync(id, ct);
+    if (!giftFound)
+    {
+        return Results.NotFound(new { error = "gift_not_found" });
+    }
+
+    return Results.Ok(new { ok = true, removedCount });
+});
+
 adminApi.MapPost("/gifts/reorder", async (ReorderGiftsRequest? body, DataStore store, CancellationToken ct) =>
 {
     if (body?.OrderedIds is null)

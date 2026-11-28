@@ -150,6 +150,7 @@ public sealed class DataStore : IDisposable
         {
             data.Settings.DefaultLang = "ca";
         }
+        data.Settings.ShippingAddress ??= "";
     }
 
     private void CreateBackupIfStoreExists()
@@ -632,6 +633,31 @@ public sealed class DataStore : IDisposable
         }
     }
 
+    public async Task<(bool GiftFound, int RemovedCount)> ResetGiftPurchasesAsync(string giftId, CancellationToken ct = default)
+    {
+        await _lock.WaitAsync(ct);
+        try
+        {
+            var exists = _data.Gifts.Any(g => string.Equals(g.Id, giftId, StringComparison.Ordinal));
+            if (!exists)
+            {
+                return (false, 0);
+            }
+
+            var removed = _data.Purchases.RemoveAll(p => string.Equals(p.GiftId, giftId, StringComparison.Ordinal));
+            if (removed > 0)
+            {
+                await SaveLockedAsync();
+            }
+
+            return (true, removed);
+        }
+        finally
+        {
+            _lock.Release();
+        }
+    }
+
     public async Task<(TogglePurchaseNoteStatus Status, bool IsNotePublic)> TogglePurchaseNoteAsync(
         string purchaseId,
         bool isNotePublic,
@@ -692,6 +718,14 @@ public sealed class DataStore : IDisposable
             return (false, "invalid_language", null);
         }
 
+        var shippingAddress = request.ShippingAddress is null
+            ? null
+            : request.ShippingAddress.Trim();
+        if (shippingAddress is not null && shippingAddress.Length > 400)
+        {
+            return (false, "invalid_shipping_address", null);
+        }
+
         await _lock.WaitAsync(ct);
         try
         {
@@ -700,6 +734,10 @@ public sealed class DataStore : IDisposable
             _data.Settings.WelcomeCa = welcomeCa;
             _data.Settings.WelcomeEs = welcomeEs;
             _data.Settings.DefaultLang = defaultLang;
+            if (shippingAddress is not null)
+            {
+                _data.Settings.ShippingAddress = shippingAddress;
+            }
 
             await SaveLockedAsync();
             return (true, null, _data.Settings.Clone());

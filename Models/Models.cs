@@ -19,6 +19,7 @@ public sealed class AppSettings
     public string WelcomeEs { get; set; } =
         "¡Bienvenidos a la lista de nacimiento de Jana! Nos hace muchísima ilusión compartir este momento tan especial con vosotros. Si queréis hacerle un detallito, aquí encontraréis ideas de lo que necesitaremos.";
     public string DefaultLang { get; set; } = "ca";
+    public string ShippingAddress { get; set; } = "";
 
     public AppSettings Clone() => new()
     {
@@ -26,7 +27,8 @@ public sealed class AppSettings
         DueDate = DueDate,
         WelcomeCa = WelcomeCa,
         WelcomeEs = WelcomeEs,
-        DefaultLang = DefaultLang
+        DefaultLang = DefaultLang,
+        ShippingAddress = ShippingAddress
     };
 }
 
@@ -225,7 +227,8 @@ public sealed record UpdateSettingsRequest(
     string? DueDate,
     string? WelcomeCa,
     string? WelcomeEs,
-    string? DefaultLang);
+    string? DefaultLang,
+    string? ShippingAddress = null);
 
 public sealed record FetchMetadataRequest(string? Url);
 

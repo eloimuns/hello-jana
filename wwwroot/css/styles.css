@@ -456,6 +456,105 @@ a:hover {
   margin-top: 16px;
 }
 
+/* Home Shipping Address Card */
+.shipping-card {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+  background: var(--surface);
+  border: 1px solid var(--sage-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+}
+
+@media (min-width: 680px) {
+  .shipping-card {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 24px;
+  }
+}
+
+.shipping-card-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+}
+
+.shipping-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--sage-soft);
+  border: 1px solid var(--sage-border);
+  color: var(--sage-hover);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.shipping-info {
+  min-width: 0;
+}
+
+.shipping-title {
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.25;
+}
+
+.shipping-subtitle {
+  margin-top: 2px;
+  font-size: 0.85rem;
+  color: var(--ink-secondary);
+}
+
+.shipping-address-text {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: pre-line;
+  line-height: 1.45;
+}
+
+.shipping-copy-btn {
+  align-self: flex-start;
+  flex-shrink: 0;
+}
+
+@media (min-width: 680px) {
+  .shipping-copy-btn {
+    align-self: center;
+  }
+}
+
+.success-shipping-box {
+  margin: 0 auto 20px;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+  border: 1px solid var(--sage-border);
+  text-align: center;
+}
+
+.success-shipping-label {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--sage-hover);
+}
+
 /* ==========================================================================
    Filter Bar
    ========================================================================== */
@@ -1235,10 +1334,10 @@ a:hover {
 
 /* Footer */
 .site-footer {
-  padding: 28px 0 38px;
+  padding: 36px 0 44px;
   text-align: center;
   color: var(--ink-muted);
-  font-size: 0.86rem;
+  font-size: 0.88rem;
 }
 
 .site-footer-inner {
@@ -1248,7 +1347,35 @@ a:hover {
   gap: 8px;
 }
 
+.footer-ornament {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--terracotta-soft);
+  border: 1px solid var(--terracotta-border);
+  color: var(--terracotta);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.footer-parents {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.06rem;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.35;
+}
+
+.footer-subtext {
+  font-size: 0.88rem;
+  color: var(--ink-secondary);
+}
+
 .footer-admin-link {
+  margin-top: 6px;
   color: var(--ink-muted);
   font-size: 0.8rem;
   font-weight: 700;

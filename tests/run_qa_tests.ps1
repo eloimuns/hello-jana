@@ -339,6 +339,12 @@ try {
     Assert-Test "All $($referencedKeys.Count) referenced HTML/JS i18n keys exist in ca & es" ($missingCa.Count -eq 0 -and $missingEs.Count -eq 0) `
         "missingCa=[$($missingCa -join ',')] missingEs=[$($missingEs -join ',')]"
 
+    # Generic buyer placeholder check (no personal family names)
+    $indexHtmlText = Get-Content -Path (Join-Path $ProjectDir "wwwroot\index.html") -Raw -Encoding UTF8
+    $hasPersonalPlaceholder = ($i18nContent -match 'Tieta Marta|Avi Joan|Tía Marta|Abuelo Juan|família López|familia López') -or
+                              ($indexHtmlText -match 'Tieta Marta|Avi Joan|Tía Marta|Abuelo Juan')
+    Assert-Test "Buyer placeholders use generic family terms (no specific personal names)" (-not $hasPersonalPlaceholder)
+
     # ------------------------------------------------------------------
     # PHASE 1: Publish & Start Server (matching Dockerfile publish + Invariant Globalization)
     # ------------------------------------------------------------------
@@ -394,6 +400,7 @@ try {
         @{ M = "POST";   P = "/api/admin/gifts";          B = @{ titleCa = "Hack" } },
         @{ M = "PUT";    P = "/api/admin/gifts/fake";     B = @{ titleCa = "Hack" } },
         @{ M = "DELETE"; P = "/api/admin/gifts/fake" },
+        @{ M = "DELETE"; P = "/api/admin/gifts/fake/purchases" },
         @{ M = "POST";   P = "/api/admin/gifts/reorder";  B = @{ orderedIds = @() } },
         @{ M = "DELETE"; P = "/api/admin/purchases/fake" },
         @{ M = "PATCH";  P = "/api/admin/purchases/fake"; B = @{ isNotePublic = $true } },
@@ -411,7 +418,7 @@ try {
             $unauthDetail += "$($u.M) $($u.P)=>$($ru.Status); "
         }
     }
-    Assert-Test "All 12 protected /api/admin/* routes reject unauthenticated requests with 401" $allUnauth401 $unauthDetail
+    Assert-Test "All 13 protected /api/admin/* routes reject unauthenticated requests with 401" $allUnauth401 $unauthDetail
 
     # Tampered cookie rejected
     $rTamper = Invoke-Api -Client $pub -Method "GET" -Path "/api/admin/state" -Headers @{ Cookie = "jana_admin_session=9999999999.0123456789abcdef0123456789abcdef.0000000000000000000000000000000000000000000000000000000000000000" }
@@ -723,15 +730,31 @@ try {
     Assert-Test "POST /api/admin/gifts/reorder persists new gift order" `
         ($rReorder.Status -eq 200 -and $rPubOrder.Json.gifts[0].id -eq $gift2Id -and $rPubOrder.Json.gifts[1].id -eq $gift1Id)
 
-    # Settings update + dueDate length validation (>40 chars rejected)
+    # Settings update + dueDate & shippingAddress length validation
     $rBadDue = Invoke-Api -Client $adm -Method "PUT" -Path "/api/admin/settings" -JsonBody @{
-        babyName = "Jana"; dueDate = ("X" * 45); welcomeCa = "Hola"; welcomeEs = "Hola"; defaultLang = "ca"
+        babyName = "Jana"; dueDate = ("X" * 45); welcomeCa = "Hola"; welcomeEs = "Hola"; defaultLang = "ca"; shippingAddress = ""
     }
+    $rBadShip = Invoke-Api -Client $adm -Method "PUT" -Path "/api/admin/settings" -JsonBody @{
+        babyName = "Jana"; dueDate = "Juny 2026"; welcomeCa = "Hola"; welcomeEs = "Hola"; defaultLang = "ca"; shippingAddress = ("A" * 420)
+    }
+    $testAddress = "Raquel i Eloi`nC/ Exemple 12, 2n 1a`n08001 Barcelona"
     $rSetOk = Invoke-Api -Client $adm -Method "PUT" -Path "/api/admin/settings" -JsonBody @{
-        babyName = "Jana Maria"; dueDate = "Juny 2026"; welcomeCa = "Benvinguts!"; welcomeEs = "¡Bienvenidos!"; defaultLang = "es"
+        babyName = "Jana Maria"; dueDate = "Juny 2026"; welcomeCa = "Benvinguts!"; welcomeEs = "¡Bienvenidos!"; defaultLang = "es"; shippingAddress = $testAddress
     }
-    Assert-Test "PUT /api/admin/settings validates dueDate<=40 and persists valid settings" `
-        ($rBadDue.Status -eq 400 -and $rSetOk.Status -eq 200 -and $rSetOk.Json.babyName -eq "Jana Maria" -and $rSetOk.Json.defaultLang -eq "es")
+    $rPubShip = Invoke-Api -Client $pub -Method "GET" -Path "/api/public/state"
+    Assert-Test "PUT /api/admin/settings validates dueDate<=40 & shippingAddress<=400 and persists to public state" `
+        ($rBadDue.Status -eq 400 -and $rBadShip.Status -eq 400 -and $rBadShip.Json.error -eq "invalid_shipping_address" -and
+         $rSetOk.Status -eq 200 -and $rSetOk.Json.babyName -eq "Jana Maria" -and $rSetOk.Json.defaultLang -eq "es" -and
+         $rPubShip.Json.settings.shippingAddress -eq $testAddress)
+
+    # Reset all purchases for a gift (mark purchased gift back as not purchased)
+    $rResetGift2 = Invoke-Api -Client $adm -Method "DELETE" -Path "/api/admin/gifts/$gift2Id/purchases"
+    $rPubAfterReset = Invoke-Api -Client $pub -Method "GET" -Path "/api/public/state"
+    $g2AfterReset = $rPubAfterReset.Json.gifts | Where-Object { $_.id -eq $gift2Id }
+    Assert-Test "DELETE /api/admin/gifts/{id}/purchases resets gift to unpurchased (remaining==quantity)" `
+        ($rResetGift2.Status -eq 200 -and $rResetGift2.Json.removedCount -eq 1 -and
+         $g2AfterReset.purchasedCount -eq 0 -and $g2AfterReset.remainingCount -eq 1 -and $g2AfterReset.isCompleted -eq $false) `
+        "status=$($rResetGift2.Status) body=$($rResetGift2.Text)"
 
     # Gift with local uploaded image -> delete gift -> verify uploaded image cleaned up
     $rGiftImg = Invoke-Api -Client $adm -Method "POST" -Path "/api/admin/gifts" -JsonBody @{
@@ -752,11 +775,13 @@ try {
 
     $rPubRestart = Invoke-Api -Client $pub -Method "GET" -Path "/api/public/state"
     $rMeRestart  = Invoke-Api -Client $adm -Method "GET" -Path "/api/admin/me"
-    Assert-Test "Gifts, order, purchases, settings survive server restart" `
+    Assert-Test "Gifts, order, purchases, settings & shippingAddress survive server restart" `
         ($rPubRestart.Status -eq 200 -and
          $rPubRestart.Json.settings.babyName -eq "Jana Maria" -and
+         $rPubRestart.Json.settings.shippingAddress -eq $testAddress -and
          $rPubRestart.Json.gifts.Count -eq 2 -and
          $rPubRestart.Json.gifts[0].id -eq $gift2Id -and
+         $rPubRestart.Json.gifts[0].purchasedCount -eq 0 -and
          $rPubRestart.Json.gifts[1].purchasedCount -eq 2)
     Assert-Test "Admin session cookie survives restart via persisted .session_secret" `
         ($rMeRestart.Status -eq 200 -and $rMeRestart.Json.authenticated -eq $true) "status=$($rMeRestart.Status)"
