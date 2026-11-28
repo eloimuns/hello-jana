@@ -8,7 +8,7 @@ namespace JanaWishlist.Services;
 public sealed class TelegramService : IDisposable
 {
     private readonly string _botToken;
-    private readonly string _chatId;
+    private readonly List<string> _chatIds;
     private readonly string _publicUrl;
     private readonly HttpClient _httpClient;
     private readonly ILogger<TelegramService> _logger;
@@ -16,7 +16,10 @@ public sealed class TelegramService : IDisposable
     public TelegramService(string? botToken, string? chatId, string? publicUrl, ILogger<TelegramService> logger)
     {
         _botToken = (botToken ?? "").Trim();
-        _chatId = (chatId ?? "").Trim();
+        _chatIds = (chatId ?? "")
+            .Split([',', ';', ' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
         _publicUrl = ValidationHelpers.IsValidHttpUrl(publicUrl)
             ? publicUrl!.Trim().TrimEnd('/')
             : "";
@@ -29,7 +32,7 @@ public sealed class TelegramService : IDisposable
     }
 
     public bool IsConfigured =>
-        !string.IsNullOrWhiteSpace(_botToken) && !string.IsNullOrWhiteSpace(_chatId);
+        !string.IsNullOrWhiteSpace(_botToken) && _chatIds.Count > 0;
 
     public async Task NotifyPurchaseAsync(
         GiftItem gift,
@@ -110,30 +113,40 @@ public sealed class TelegramService : IDisposable
     private async Task<(bool Ok, string? Error)> SendMessageAsync(string htmlText, CancellationToken ct)
     {
         var endpoint = $"https://api.telegram.org/bot{_botToken}/sendMessage";
-        var payload = new
-        {
-            chat_id = _chatId,
-            text = htmlText,
-            parse_mode = "HTML",
-            disable_web_page_preview = true
-        };
+        var errors = new List<string>();
 
-        try
+        foreach (var chatId in _chatIds)
         {
-            using var response = await _httpClient.PostAsJsonAsync(endpoint, payload, ct);
-            if (response.IsSuccessStatusCode)
+            var payload = new
             {
-                return (true, null);
-            }
+                chat_id = chatId,
+                text = htmlText,
+                parse_mode = "HTML",
+                disable_web_page_preview = true
+            };
 
-            var body = await response.Content.ReadAsStringAsync(ct);
-            var trimmed = body.Length > 200 ? body[..200] : body;
-            return (false, $"telegram_http_{(int)response.StatusCode}: {trimmed}");
+            try
+            {
+                using var response = await _httpClient.PostAsJsonAsync(endpoint, payload, ct);
+                if (!response.IsSuccessStatusCode)
+                {
+                    var body = await response.Content.ReadAsStringAsync(ct);
+                    var trimmed = body.Length > 200 ? body[..200] : body;
+                    errors.Add($"chat {chatId}: telegram_http_{(int)response.StatusCode}: {trimmed}");
+                }
+            }
+            catch (Exception ex)
+            {
+                errors.Add($"chat {chatId}: telegram_network_error: {ex.Message}");
+            }
         }
-        catch (Exception ex)
+
+        if (errors.Count == 0)
         {
-            return (false, $"telegram_network_error: {ex.Message}");
+            return (true, null);
         }
+
+        return (false, string.Join(" | ", errors));
     }
 
     public void Dispose()

@@ -55,8 +55,8 @@ El contenedor ejecuta .NET como usuario sin privilegios (`app`, UID 1654) y ajus
 Recibe un aviso instantáneo cada vez que alguien marque un regalo como comprado:
 
 1. Habla con [@BotFather](https://t.me/BotFather) en Telegram y crea un bot con `/newbot` para obtener el `TELEGRAM_BOT_TOKEN`.
-2. Inicia conversación con tu bot (o añádelo a un grupo familiar de los papás) y obtén el `TELEGRAM_CHAT_ID` (puedes usar [@userinfobot](https://t.me/userinfobot) o consultar `https://api.telegram.org/bot<TOKEN>/getUpdates`).
-3. Rellena `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` en `.env` y reinicia:
+2. Inicia conversación con tu bot (cada persona que quiera recibir avisos debe pulsar `/start` en el bot; o añádelo a un grupo familiar) y obtén el `TELEGRAM_CHAT_ID` (puedes usar [@userinfobot](https://t.me/userinfobot) o consultar `https://api.telegram.org/bot<TOKEN>/getUpdates`).
+3. Rellena `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` en `.env` (puedes indicar **varios IDs separados por comas**, por ejemplo `TELEGRAM_CHAT_ID=123456789,987654321`) y reinicia:
 
 ```bash
 docker compose up -d
@@ -93,7 +93,7 @@ data/
 | `SESSION_SECRET` | *(autogenerado)* | Clave de firma de cookies (si se omite, se guarda en `data/.session_secret`) |
 | `TRUST_PROXY_HEADERS` | `true` | Confía en `X-Forwarded-For` y `X-Forwarded-Proto` (NPMplus) |
 | `TELEGRAM_BOT_TOKEN` | *(vacío)* | Token del bot de Telegram |
-| `TELEGRAM_CHAT_ID` | *(vacío)* | Chat ID o grupo donde recibir avisos |
+| `TELEGRAM_CHAT_ID` | *(vacío)* | Uno o varios Chat IDs separados por comas (o ID de grupo) |
 | `PUBLIC_URL` | *(vacío)* | URL pública usada en los enlaces de Telegram |
 
 ---
