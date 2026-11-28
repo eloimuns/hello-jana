@@ -116,7 +116,8 @@
       wishesEmptyDesc: 'Encara no hi ha cap dedicatòria pública. Sigues el primer a deixar un missatge bonic per a la {name}!',
 
       // Shipping Address
-      shippingTitle: 'Enviament a casa',
+      shippingTitle: 'Vols enviar-ho a casa nostra?',
+      shippingViewBtn: 'Veure adreça ▾',
       shippingSubtitle: 'Si compres online o des de fora, ens ho pots enviar directament aquí:',
       shippingCopyBtn: 'Copiar adreça',
       shippingCopied: 'Adreça copiada al porta-retalls!',
@@ -248,7 +249,7 @@
       fieldWelcomeEs: 'Missatge de benvinguda (Castellà)',
       fieldShippingAddress: 'Adreça de casa per a enviaments (opcional)',
       fieldShippingAddressPh: 'Ex: Raquel i Eloi\nC/ Exemple 12, 2n 1a\n08001 Ciutat',
-      fieldShippingAddressHint: 'Si l’omples, es mostrarà a la web pública amb un botó per copiar-la fàcilment (ideal per a gent de fora). Deixa-la buida per amagar-la.',
+      fieldShippingAddressHint: 'Si l’omples, apareixerà dins del popup de compra amb un botó per copiar-la (ideal per a gent de fora). Deixa-la buida per amagar-la.',
       fieldDefaultLang: 'Idioma per defecte',
       langOptionCa: 'Català',
       langOptionEs: 'Castellà',
@@ -411,7 +412,8 @@
       wishesEmptyDesc: 'Todavía no hay ninguna dedicatoria pública. ¡Sé el primero en dejar un mensaje bonito para {name}!',
 
       // Shipping Address
-      shippingTitle: 'Envío a casa',
+      shippingTitle: '¿Quieres enviarlo a nuestra casa?',
+      shippingViewBtn: 'Ver dirección ▾',
       shippingSubtitle: 'Si compras online o desde fuera, puedes enviarlo directamente aquí:',
       shippingCopyBtn: 'Copiar dirección',
       shippingCopied: '¡Dirección copiada al portapapeles!',
@@ -543,7 +545,7 @@
       fieldWelcomeEs: 'Mensaje de bienvenida (Castellano)',
       fieldShippingAddress: 'Dirección de casa para envíos (opcional)',
       fieldShippingAddressPh: 'Ej: Raquel y Eloi\nC/ Ejemplo 12, 2º 1ª\n08001 Ciudad',
-      fieldShippingAddressHint: 'Si la rellenas, se mostrará en la web pública con un botón para copiarla fácilmente (ideal para gente de fuera). Déjala vacía para ocultarla.',
+      fieldShippingAddressHint: 'Si la rellenas, aparecerá dentro del popup de compra con un botón para copiarla (ideal para gente de fuera). Déjala vacía para ocultarla.',
       fieldDefaultLang: 'Idioma por defecto',
       langOptionCa: 'Catalán',
       langOptionEs: 'Castellano',

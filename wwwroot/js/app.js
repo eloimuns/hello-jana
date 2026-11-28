@@ -70,9 +70,6 @@
     dom.wishesTitle = document.getElementById('wishes-title');
     dom.wishesGrid = document.getElementById('wishes-grid');
     dom.wishesEmpty = document.getElementById('wishes-empty');
-    dom.shippingBanner = document.getElementById('shipping-banner');
-    dom.shippingAddressText = document.getElementById('shipping-address-text');
-    dom.shippingCopyBtn = document.getElementById('shipping-copy-btn');
     dom.footerParents = document.getElementById('footer-parents');
     dom.footerText = document.getElementById('footer-text');
 
@@ -83,6 +80,9 @@
     dom.stepDot1 = document.getElementById('step-dot-1');
     dom.stepDot2 = document.getElementById('step-dot-2');
     dom.purchasePreview = document.getElementById('purchase-preview');
+    dom.modalShippingBox = document.getElementById('modal-shipping-box');
+    dom.modalShippingText = document.getElementById('modal-shipping-text');
+    dom.modalShippingCopy = document.getElementById('modal-shipping-copy');
     dom.step1Form = document.getElementById('purchase-step-1');
     dom.buyerName = document.getElementById('buyer-name');
     dom.quantityGroup = document.getElementById('quantity-group');
@@ -174,12 +174,7 @@
     dom.visPublicDesc.textContent = t('visPublicDesc', { name });
 
     const shipping = (state.settings.shippingAddress || '').trim();
-    if (shipping) {
-      dom.shippingAddressText.textContent = shipping;
-      dom.shippingBanner.hidden = false;
-    } else {
-      dom.shippingBanner.hidden = true;
-    }
+    dom.modalShippingText.textContent = shipping;
 
     const wishesCount = state.publicWishes.length;
     dom.navWishesCount.textContent = String(wishesCount);
@@ -569,6 +564,7 @@
     dom.quantityGroup.hidden = rem <= 1;
 
     renderPurchasePreview(gift);
+    dom.modalShippingBox.open = false;
     showModalStep(1);
     dom.modal.hidden = false;
     document.body.style.overflow = 'hidden';
@@ -630,6 +626,8 @@
     dom.step3Box.hidden = step !== 3;
     dom.stepsBar.hidden = step === 3;
     dom.purchasePreview.hidden = step === 3;
+    const hasShipping = Boolean((state.settings.shippingAddress || '').trim());
+    dom.modalShippingBox.hidden = step !== 1 || !hasShipping;
 
     dom.stepDot1.className = 'step-dot ' + (step === 1 ? 'active' : 'done');
     dom.stepDot2.className = 'step-dot ' + (step === 2 ? 'active' : '');
@@ -673,7 +671,7 @@
     dom.successWishesLink.hidden = !summary.showedOnWall;
 
     const shipping = (state.settings.shippingAddress || '').trim();
-    if (shipping && summary.isOnline) {
+    if (shipping) {
       dom.successShippingText.textContent = shipping;
       dom.successShippingBox.hidden = false;
     } else {
@@ -834,7 +832,7 @@
 
   function bindEvents() {
     dom.retryBtn.addEventListener('click', () => loadPublicState(true));
-    dom.shippingCopyBtn.addEventListener('click', copyShippingAddress);
+    dom.modalShippingCopy.addEventListener('click', copyShippingAddress);
     dom.successShippingCopy.addEventListener('click', copyShippingAddress);
 
     // Search
