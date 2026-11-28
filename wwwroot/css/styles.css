@@ -456,6 +456,59 @@ a:hover {
   margin-top: 16px;
 }
 
+/* How-to-Buy Guide + Store Link inside Purchase Modal */
+.modal-buy-guide {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--ochre-soft);
+  border: 1px solid #EBD7B2;
+  color: #6B4D1C;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.modal-buy-guide-text {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.modal-buy-guide-text .icon-inline {
+  margin-top: 2px;
+  flex-shrink: 0;
+  color: #9A722E;
+}
+
+.modal-store-cta {
+  align-self: flex-start;
+  background: var(--surface);
+  border-color: var(--terracotta-border);
+  color: var(--terracotta-hover);
+}
+
+.modal-store-cta:hover:not(:disabled) {
+  background: var(--terracotta-soft);
+}
+
+.modal-buy-guide-physical {
+  padding: 9px 12px;
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink);
+}
+
+.success-store-wrap {
+  margin-bottom: 14px;
+  display: flex;
+  justify-content: center;
+}
+
 /* Home Shipping Address inside Purchase Modal */
 .modal-shipping-box {
   margin-bottom: 16px;

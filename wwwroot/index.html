@@ -238,6 +238,9 @@
         <!-- Gift Mini Preview -->
         <div id="purchase-preview" class="purchase-preview"></div>
 
+        <!-- How-to-Buy Guide + Direct Store Link inside Purchase Modal -->
+        <div id="modal-buy-guide" class="modal-buy-guide" hidden></div>
+
         <!-- Home Shipping Address inside Purchase Popup (shown when configured by parents) -->
         <details id="modal-shipping-box" class="modal-shipping-box" hidden>
           <summary class="modal-shipping-summary">
@@ -378,9 +381,19 @@
               <span data-i18n="shippingCopyBtn">Copiar adreça</span>
             </button>
           </div>
+          <div id="success-store-wrap" class="success-store-wrap" hidden>
+            <a id="success-store-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+              <span id="success-store-link-text" data-i18n="successGoToStore">Anar a la botiga a comprar-lo</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+                <polyline points="15 3 21 3 21 9"/>
+                <line x1="10" y1="14" x2="21" y2="3"/>
+              </svg>
+            </a>
+          </div>
           <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px;">
             <a id="success-wishes-link" href="#wishes" class="btn btn-soft" hidden data-i18n="successViewWall">Veure el mur de desitjos</a>
-            <button type="button" id="success-done" class="btn btn-primary" data-i18n="successClose">Tornar a la llista</button>
+            <button type="button" id="success-done" class="btn btn-secondary" data-i18n="successClose">Tornar a la llista</button>
           </div>
         </div>
       </div>

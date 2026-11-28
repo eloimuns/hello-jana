@@ -80,6 +80,7 @@
     dom.stepDot1 = document.getElementById('step-dot-1');
     dom.stepDot2 = document.getElementById('step-dot-2');
     dom.purchasePreview = document.getElementById('purchase-preview');
+    dom.modalBuyGuide = document.getElementById('modal-buy-guide');
     dom.modalShippingBox = document.getElementById('modal-shipping-box');
     dom.modalShippingText = document.getElementById('modal-shipping-text');
     dom.modalShippingCopy = document.getElementById('modal-shipping-copy');
@@ -108,6 +109,9 @@
     dom.successShippingBox = document.getElementById('success-shipping-box');
     dom.successShippingText = document.getElementById('success-shipping-text');
     dom.successShippingCopy = document.getElementById('success-shipping-copy');
+    dom.successStoreWrap = document.getElementById('success-store-wrap');
+    dom.successStoreLink = document.getElementById('success-store-link');
+    dom.successStoreLinkText = document.getElementById('success-store-link-text');
     dom.successWishesLink = document.getElementById('success-wishes-link');
     dom.successDone = document.getElementById('success-done');
   }
@@ -564,6 +568,7 @@
     dom.quantityGroup.hidden = rem <= 1;
 
     renderPurchasePreview(gift);
+    renderModalBuyGuide(gift);
     dom.modalShippingBox.open = false;
     showModalStep(1);
     dom.modal.hidden = false;
@@ -609,6 +614,73 @@
     );
   }
 
+  function renderModalBuyGuide(gift) {
+    dom.modalBuyGuide.textContent = '';
+    const isOnline = (gift.storeType || 'online') === 'online';
+    const storeName = (gift.storeName || '').trim();
+    const storeUrl = safeUrl(gift.storeUrl, false);
+    const storeAddr = (gift.storeAddress || '').trim();
+
+    if (isOnline && storeUrl) {
+      dom.modalBuyGuide.appendChild(
+        el('div', { className: 'modal-buy-guide-text' }, [
+          iconSpan('info'),
+          el('span', { text: t('modalBuyGuideOnline') })
+        ])
+      );
+      const label = storeName ? t('modalGoToStoreNamed', { store: storeName }) : t('modalGoToStore');
+      dom.modalBuyGuide.appendChild(
+        el(
+          'a',
+          {
+            href: storeUrl,
+            target: '_blank',
+            rel: 'noopener noreferrer',
+            className: 'btn btn-soft btn-sm modal-store-cta'
+          },
+          [iconSpan('globe'), el('span', { text: label }), iconSpan('external')]
+        )
+      );
+    } else if (!isOnline && (storeName || storeAddr)) {
+      dom.modalBuyGuide.appendChild(
+        el('div', { className: 'modal-buy-guide-text' }, [
+          iconSpan('info'),
+          el('span', { text: t('modalBuyGuidePhysical') })
+        ])
+      );
+      const detailChildren = [];
+      if (storeName) {
+        detailChildren.push(
+          el('div', { className: 'store-name' }, [iconSpan('pin'), el('span', { text: storeName })])
+        );
+      }
+      if (storeAddr) {
+        detailChildren.push(el('div', { className: 'store-address', text: storeAddr }));
+        const mapsQuery = encodeURIComponent(storeName ? storeName + ', ' + storeAddr : storeAddr);
+        detailChildren.push(
+          el(
+            'a',
+            {
+              href: 'https://www.google.com/maps/search/?api=1&query=' + mapsQuery,
+              target: '_blank',
+              rel: 'noopener noreferrer',
+              className: 'store-maps-link'
+            },
+            [iconSpan('pin'), el('span', { text: t('openInMaps') }), iconSpan('external')]
+          )
+        );
+      }
+      dom.modalBuyGuide.appendChild(el('div', { className: 'modal-buy-guide-physical' }, detailChildren));
+    } else {
+      dom.modalBuyGuide.appendChild(
+        el('div', { className: 'modal-buy-guide-text' }, [
+          iconSpan('info'),
+          el('span', { text: t('modalBuyGuideGeneric') })
+        ])
+      );
+    }
+  }
+
   function setNoteVisibilityUI(isPublic) {
     state.modal.draft.isNotePublic = isPublic;
     const privInput = dom.visCardPrivate.querySelector('input');
@@ -626,6 +698,7 @@
     dom.step3Box.hidden = step !== 3;
     dom.stepsBar.hidden = step === 3;
     dom.purchasePreview.hidden = step === 3;
+    dom.modalBuyGuide.hidden = step !== 1;
     const hasShipping = Boolean((state.settings.shippingAddress || '').trim());
     dom.modalShippingBox.hidden = step !== 1 || !hasShipping;
 
@@ -677,6 +750,19 @@
     } else {
       dom.successShippingBox.hidden = true;
     }
+
+    const safeStore = summary.isOnline ? safeUrl(summary.storeUrl, false) : '';
+    if (safeStore) {
+      dom.successStoreLink.setAttribute('href', safeStore);
+      dom.successStoreLinkText.textContent = summary.storeName
+        ? t('successGoToStoreNamed', { store: summary.storeName })
+        : t('successGoToStore');
+      dom.successStoreWrap.hidden = false;
+      dom.successDone.className = 'btn btn-secondary';
+    } else {
+      dom.successStoreWrap.hidden = true;
+      dom.successDone.className = 'btn btn-primary';
+    }
   }
 
   async function copyShippingAddress() {
@@ -709,6 +795,7 @@
     }
     if (!state.modal.gift) return;
     renderPurchasePreview(state.modal.gift);
+    renderModalBuyGuide(state.modal.gift);
     const rem = Math.max(1, Number(state.modal.gift.remainingCount) || 1);
     const currentQty = dom.buyerQuantity.value || '1';
     dom.buyerQuantity.textContent = '';
@@ -808,7 +895,9 @@
         giftTitleCa: gift.titleCa || '',
         giftTitleEs: gift.titleEs || '',
         showedOnWall,
-        isOnline: (gift.storeType || 'online') === 'online'
+        isOnline: (gift.storeType || 'online') === 'online',
+        storeUrl: gift.storeUrl || '',
+        storeName: (gift.storeName || '').trim()
       };
       state.modal.submitting = false;
       dom.step2Confirm.disabled = false;
