@@ -49,7 +49,7 @@ public sealed class TelegramService : IDisposable
         {
             var title = !string.IsNullOrWhiteSpace(gift.TitleCa) ? gift.TitleCa : gift.TitleEs;
             var sb = new StringBuilder();
-            sb.AppendLine("🎁 <b>Nou regal per a la Jana! / ¡Nuevo regalo para Jana!</b>");
+            sb.AppendLine("🎁 <b>Nou regal per a la Jana!</b>");
             sb.AppendLine();
             sb.Append("🧸 <b>Regal:</b> ").AppendLine(WebUtility.HtmlEncode(title));
             sb.Append("👤 <b>De part de:</b> ").AppendLine(WebUtility.HtmlEncode(purchase.BuyerName));
@@ -98,7 +98,7 @@ public sealed class TelegramService : IDisposable
         }
 
         var text = new StringBuilder();
-        text.AppendLine("👶 <b>Jana Wishlist</b>");
+        text.AppendLine("👶 <b>La llista de la Jana</b>");
         text.Append("✅ Notificacions de Telegram configurades correctament!");
 
         if (!string.IsNullOrEmpty(_publicUrl))
